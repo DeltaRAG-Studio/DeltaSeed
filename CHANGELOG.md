@@ -110,6 +110,8 @@ grouped under `Added`, `Changed`, `Deprecated`, `Removed`, `Fixed`, `Security`.
   a button that could only fail.
 - The repository pill on the sign-in screen is a plain link. It used to show a live star
   count from an endpoint this template does not serve; the shape of the pill is unchanged.
+- The container smoke test now asserts the identity module is mounted and that
+  `/api/v1/auth/providers` answers, instead of asserting that no feature is enabled.
 - Conversations no longer carry a `collection_name`: the field was a leftover from the
   retrieval stack and is gone from the storage contract, both backends and the API.
 - `provider: none` now leaves the AI module unmounted even when `STACKSPROUT_AI_ENABLED`

@@ -110,8 +110,13 @@ jobs:
           done
           test "$ready" = "1" || { echo "container never became healthy"; docker logs ss; exit 1; }
 
+          # Identity is sign-in plumbing and ships on; every product module stays off.
           curl -fsS http://127.0.0.1:18080/api/v1/system/health \
-            | python3 -c 'import json,sys; h=json.load(sys.stdin); assert h["status"]=="ok" and h["storage"]=="sqlite" and h["features"]==[]'
+            | python3 -c 'import json,sys; h=json.load(sys.stdin); assert h["status"]=="ok" and h["storage"]=="sqlite" and h["features"]==["identity"]'
+
+          # The identity module is mounted, so its routes answer rather than 404.
+          code=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:18080/api/v1/auth/providers)
+          test "$code" = "200"
 
           curl -fsS -H 'accept: text/html' http://127.0.0.1:18080/overview | grep -q 'id="root"'
 

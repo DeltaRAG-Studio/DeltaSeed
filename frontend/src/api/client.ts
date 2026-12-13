@@ -68,6 +68,7 @@ import type {
   UserView,
   WorkspaceInvite,
   WorkspaceInviteResult,
+  WorkspaceBillingView,
   WorkspaceSsoSettings,
   VersionCompareResult,
 } from "./types";
@@ -157,6 +158,10 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 
 function workspaceSsoPath(tenantId: string) {
   return `/api/v1/tenants/${encodeURIComponent(tenantId)}/sso`;
+}
+
+function workspaceBillingPath(tenantId: string) {
+  return `/api/v1/tenants/${encodeURIComponent(tenantId)}/billing`;
 }
 
 function workspaceApiKeysPath(workspaceId: string) {
@@ -376,6 +381,19 @@ export const api = {
 
   beginWorkspaceSso: (tenantId: string, purpose: "bind" | "test") =>
     request<{ authorization_url: string }>(workspaceSsoPath(tenantId) + "/" + purpose, { method: "POST" }),
+
+  getWorkspaceBilling: (tenantId: string) =>
+    request<WorkspaceBillingView>(workspaceBillingPath(tenantId)),
+
+  startBillingCheckout: (tenantId: string, plan: string) =>
+    request<{ url: string }>(workspaceBillingPath(tenantId) + "/checkout", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ plan }),
+    }),
+
+  openBillingPortal: (tenantId: string) =>
+    request<{ url: string }>(workspaceBillingPath(tenantId) + "/portal", { method: "POST" }),
 
   previewInvite: (token: string) =>
     request<{ email: string; role: string; tenant_name: string; expires_at: string; sso_available?: boolean }>(

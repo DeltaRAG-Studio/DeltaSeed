@@ -1290,6 +1290,21 @@ export interface WorkspaceSsoSettings {
   login_url: string;
 }
 
+export interface WorkspaceBillingView {
+  plan: string;
+  can_manage: boolean;
+  status: string;
+  current_period_end: string;
+  cancel_at_period_end: boolean;
+  payment_failed_at: string | null;
+  updated_at: string;
+  has_customer: boolean;
+  subscription_id: string;
+  price_id: string;
+  free_plan: string;
+  purchasable_plans: string[];
+}
+
 export interface TenantView {
   tenant_id: string;
   name: string;

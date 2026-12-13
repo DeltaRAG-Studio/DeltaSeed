@@ -45,6 +45,23 @@ grouped under `Added`, `Changed`, `Deprecated`, `Removed`, `Fixed`, `Security`.
 - `interfaces/origin.py` and `interfaces/notifications.py`: one origin resolver shared by
   SSO, OAuth and invitations, and a mailer that degrades to returning the invite link when
   SMTP is not configured.
+- Stripe billing module (`STACKSPROUT_BILLING_ENABLED`): Stripe Checkout and the hosted
+  Billing Portal per workspace, plus `POST /api/v1/billing/webhook` as the only writer of
+  a paid plan. The webhook is verified against the raw body (HMAC-SHA256 with a timestamp
+  tolerance), applied exactly once through an event-id ledger, and refuses to move a
+  Stripe customer between workspaces. A client names a plan and never a price id, the
+  price comes from configuration. The module stays unmounted unless both Stripe keys are
+  set, and demo mode pins it off.
+- Configuration surface: `STACKSPROUT_STRIPE_SECRET_KEY`,
+  `STACKSPROUT_STRIPE_WEBHOOK_SECRET`, `STACKSPROUT_STRIPE_PRICES`
+  (`team=price_123,enterprise=price_456`) and `STACKSPROUT_BILLING_FREE_PLAN`
+  (default `personal`).
+- Backend tests for billing: signature rejection (missing header, wrong secret, tampered
+  body, stale timestamp), plan grant and fallback, idempotent redelivery, cross-workspace
+  isolation, administrator-only checkout and member-safe views.
+- Workspace settings card for billing (`components/settings/WorkspaceBillingCard.tsx`),
+  which renders nothing unless the deployment mounted the module, and only ever starts
+  Checkout or the Billing Portal — the plan still comes from the webhook.
 - Pluggable feature registry (`stacksprout.features`) so optional product modules —
   AI chat, enterprise SSO, billing — can be switched on without editing the router
   table. Each entry declares its configuration flag, its router factory and whether it
@@ -56,6 +73,8 @@ grouped under `Added`, `Changed`, `Deprecated`, `Removed`, `Fixed`, `Security`.
   retrieval stack and is gone from the storage contract, both backends and the API.
 - `provider: none` now leaves the AI module unmounted even when `STACKSPROUT_AI_ENABLED`
   is set, instead of mounting routes that could only fail.
+- Deleting a workspace now also drops its billing record, so a later Stripe event for
+  that customer can no longer be attributed to a workspace that no longer exists.
 - `components/layout/AppShell.tsx` is now only the StackSprout wiring (stores → props);
   the layout itself lives in the shell kit and is reused unchanged by future projects.
 - `stores/workspaceStore.ts` keeps theme and locale only. Sidebar, chat-history, upload and

@@ -38,6 +38,7 @@ not enabled is never mounted, so the route genuinely returns 404.
 | --- | --- | --- |
 | `sso` | `STACKSPROUT_SSO_ENABLED=1` | Enterprise SSO: one OIDC provider per workspace, administrator configuration with test-before-enable, invitation-bound first sign-in, explicit account linking, and a session scoped to that workspace. | 
 | `ai` | `STACKSPROUT_AI_ENABLED=1` | Conversation storage, an OpenAI-compatible `/api/v1/chat/completions` (streaming and not), usage metering. Ships disabled. |
+| `billing` | `STACKSPROUT_BILLING_ENABLED=1` | Stripe Checkout and the hosted Billing Portal per workspace, with a signed webhook as the only writer of a paid plan. Needs both Stripe keys. |
 
 Adding your own takes three steps — create `features/<name>/router.py`, add a config flag,
 register a `Feature` entry — and needs no change to the router table. See
@@ -67,6 +68,33 @@ public address only.
 turn it on — set it to an empty string to offer SSO on every plan. An SSO session is
 narrower than a normal one: it is valid for that one workspace, current only while the
 configuration revision is unchanged, and cannot reach platform administration.
+
+### Stripe billing
+
+Billing needs both Stripe keys and the origin Checkout returns to:
+
+```bash
+STACKSPROUT_BILLING_ENABLED=1 \
+STACKSPROUT_STRIPE_SECRET_KEY=sk_live_... \
+STACKSPROUT_STRIPE_WEBHOOK_SECRET=whsec_... \
+STACKSPROUT_STRIPE_PRICES="team=price_123,enterprise=price_456" \
+STACKSPROUT_PUBLIC_BASE_URL=https://app.example.com stacksprout-api
+```
+
+Point Stripe's webhook at `POST /api/v1/billing/webhook` and subscribe to
+`checkout.session.completed`, `customer.subscription.created|updated|deleted` and
+`invoice.payment_failed`. The module stays unmounted unless both keys are present:
+without the webhook secret no subscription could be verified, so Checkout would only
+take a payment the deployment cannot honour.
+
+A workspace administrator starts a purchase from the API —
+`POST /api/v1/tenants/{id}/billing/checkout` with a plan name, and `/portal` for the
+hosted Billing Portal. The price comes from `STACKSPROUT_STRIPE_PRICES`, never from the
+client. The signed webhook is the only writer of a paid plan: an `active` or `trialing`
+subscription grants the mapped plan, `canceled` / `unpaid` / `incomplete_expired` falls
+back to `STACKSPROUT_BILLING_FREE_PLAN` (default `personal`), and `past_due` keeps the
+plan while Stripe retries the card. Redelivery is a no-op, and an event can never move a
+Stripe customer to another workspace.
 
 
 ## Quick start
@@ -138,6 +166,11 @@ The full list lives in [`.env.example`](.env.example). The important ones:
 | `STACKSPROUT_LLM_PROVIDER` | `openai_compat` | `openai_compat`, `deepseek`, `ollama`, `vllm` or `none` (module stays unmounted) |
 | `STACKSPROUT_LLM_BASE_URL` | provider preset | Overrides the preset endpoint |
 | `STACKSPROUT_ALLOW_LOCAL_PROVIDER_URLS` | `true` | Set to `false` to require a public model endpoint (pinned off in demo mode) |
+| `STACKSPROUT_BILLING_ENABLED` | `false` | Turns on the Stripe billing module (needs both keys below) |
+| `STACKSPROUT_STRIPE_SECRET_KEY` | — | Stripe secret key; without it the module stays unmounted |
+| `STACKSPROUT_STRIPE_WEBHOOK_SECRET` | — | Signing secret for `POST /api/v1/billing/webhook` |
+| `STACKSPROUT_STRIPE_PRICES` | — | `team=price_123,enterprise=price_456` — plan to Stripe price |
+| `STACKSPROUT_BILLING_FREE_PLAN` | `personal` | Plan a workspace falls back to when a subscription ends |
 
 ## Layout
 

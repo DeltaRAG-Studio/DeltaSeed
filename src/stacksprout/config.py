@@ -92,6 +92,59 @@ class SsoConfig(BaseModel):
     public_base_url: str = ""
 
 
+class BillingConfig(BaseModel):
+    """Stripe subscriptions, off per deployment.
+
+    Checkout and the Billing Portal are the only outbound calls; the signed webhook is
+    the only writer of a paid plan, so a workspace's plan always mirrors what Stripe
+    says the customer is paying for. ``price_ids`` maps a workspace plan to the Stripe
+    price that sells it — the client never sends a price id.
+    """
+
+    enabled: bool = False
+    secret_key: str | None = None
+    secret_key_env: str = "STACKSPROUT_STRIPE_SECRET_KEY"
+    webhook_secret: str | None = None
+    webhook_secret_env: str = "STACKSPROUT_STRIPE_WEBHOOK_SECRET"
+    api_base_url: str = "https://api.stripe.com"
+    # plan -> Stripe price id, e.g. {"team": "price_123", "enterprise": "price_456"}
+    price_ids: dict[str, str] = Field(default_factory=dict)
+    free_plan: Literal["personal", "team", "enterprise"] = "personal"
+    webhook_tolerance_seconds: int = Field(default=300, ge=30, le=3600)
+    timeout_seconds: float = 30.0
+    success_path: str = "/settings?billing=success"
+    cancel_path: str = "/settings?billing=cancelled"
+    portal_return_path: str = "/settings"
+
+    @field_validator("price_ids")
+    @classmethod
+    def _validate_price_ids(cls, value: dict[str, str]) -> dict[str, str]:
+        cleaned: dict[str, str] = {}
+        for plan, price in value.items():
+            if plan not in {"personal", "team", "enterprise"}:
+                raise ValueError(f"Unknown plan in price_ids: {plan}")
+            price = price.strip()
+            if not re.fullmatch(r"price_[A-Za-z0-9_]{1,120}", price):
+                raise ValueError(f"Invalid Stripe price id for plan '{plan}'.")
+            cleaned[plan] = price
+        return cleaned
+
+    def resolved_secret_key(self) -> str:
+        return (self.secret_key or os.getenv(self.secret_key_env, "")).strip()
+
+    def resolved_webhook_secret(self) -> str:
+        return (self.webhook_secret or os.getenv(self.webhook_secret_env, "")).strip()
+
+    def price_for_plan(self, plan: str) -> str:
+        return self.price_ids.get(plan, "")
+
+    def plan_for_price(self, price_id: str) -> str:
+        for plan, price in self.price_ids.items():
+            if price == price_id:
+                return plan
+        return ""
+
+
 class ModelsConfig(BaseModel):
     llm: LLMModelConfig = Field(default_factory=LLMModelConfig)
 
@@ -164,6 +217,7 @@ class StackSproutConfig(BaseModel):
     server: ServerConfig = Field(default_factory=ServerConfig)
     auth: AuthConfig = Field(default_factory=AuthConfig)
     sso: SsoConfig = Field(default_factory=SsoConfig)
+    billing: BillingConfig = Field(default_factory=BillingConfig)
     demo: DemoConfig = Field(default_factory=DemoConfig)
 
 
@@ -179,6 +233,7 @@ def enforce_demo_config(cfg: StackSproutConfig) -> StackSproutConfig:
     cfg.auth.allow_open_signup = False
     cfg.auth.default_signup_role = "viewer"
     cfg.sso.enabled = False
+    cfg.billing.enabled = False
     return cfg
 
 
@@ -244,6 +299,24 @@ def _apply_env_overrides(cfg: StackSproutConfig) -> StackSproutConfig:
         cfg.models.llm.base_url = v
     if (v := os.getenv("STACKSPROUT_ALLOW_LOCAL_PROVIDER_URLS")) is not None and v.strip() != "":
         cfg.server.allow_local_provider_urls = _env_truthy(v)
+
+    # Optional Stripe billing module. The keys themselves are read from the environment
+    # by BillingConfig.resolved_*; only the switches and the price map live here.
+    if (v := os.getenv("STACKSPROUT_BILLING_ENABLED")) is not None and v.strip() != "":
+        cfg.billing.enabled = _env_truthy(v)
+    if v := os.getenv("STACKSPROUT_STRIPE_API_BASE_URL"):
+        cfg.billing.api_base_url = v.strip().rstrip("/")
+    if v := os.getenv("STACKSPROUT_BILLING_FREE_PLAN"):
+        cfg.billing.free_plan = v  # type: ignore[assignment]
+    if (v := os.getenv("STACKSPROUT_STRIPE_PRICES")) is not None:
+        prices = {}
+        for item in v.split(","):
+            plan, _, price = item.partition("=")
+            if plan.strip():
+                prices[plan.strip()] = price.strip()
+        cfg.billing = BillingConfig.model_validate(
+            cfg.billing.model_dump() | {"price_ids": prices}
+        )
 
     if (v := os.getenv("STACKSPROUT_DEMO_MODE")) is not None and v.strip() != "":
         cfg.demo.enabled = _env_truthy(v)

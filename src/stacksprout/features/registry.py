@@ -48,6 +48,20 @@ def _sso_enabled(cfg: StackSproutConfig) -> bool:
     return cfg.sso.enabled
 
 
+def _billing_enabled(cfg: StackSproutConfig) -> bool:
+    """Both keys are required.
+
+    Without the webhook secret no subscription could ever be verified, so Checkout
+    would only ever take a payment the deployment cannot honour. The module stays
+    unmounted instead of exposing routes that can only fail.
+    """
+    return (
+        cfg.billing.enabled
+        and bool(cfg.billing.resolved_secret_key())
+        and bool(cfg.billing.resolved_webhook_secret())
+    )
+
+
 def _load_factory(module: str, attr: str = "create_router") -> RouterFactory:
     def factory(svc: StackSproutService, access: RequestAccess) -> APIRouter:
         from importlib import import_module
@@ -81,6 +95,18 @@ FEATURES: tuple[Feature, ...] = (
         router_factory=_load_factory("stacksprout.features.ai.router"),
         enabled=_ai_enabled,
         tags=("optional", "llm"),
+    ),
+    Feature(
+        key="billing",
+        title="Stripe billing",
+        description=(
+            "Stripe Checkout and the Billing Portal per workspace, with a signed webhook "
+            "as the only writer of a paid plan. Enable with STACKSPROUT_BILLING_ENABLED=1 "
+            "plus STACKSPROUT_STRIPE_SECRET_KEY and STACKSPROUT_STRIPE_WEBHOOK_SECRET."
+        ),
+        router_factory=_load_factory("stacksprout.features.billing.router"),
+        enabled=_billing_enabled,
+        tags=("optional", "billing"),
     ),
 )
 

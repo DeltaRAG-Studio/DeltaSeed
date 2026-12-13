@@ -4,6 +4,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { api, ApiError } from "@/api/client";
 import { Badge, Button, Card, Dialog, DialogContent, DialogHeader, DialogTitle, Input } from "@/components/ui/primitives";
+import { WorkspaceBillingCard } from "@/components/settings/WorkspaceBillingCard";
 import { WorkspaceSsoCard } from "@/components/settings/WorkspaceSsoCard";
 import { useI18n } from "@/i18n";
 import { localize } from "@/lib/copy";
@@ -154,6 +155,9 @@ export function SettingsPage() {
 
       {/* Enterprise SSO (renders nothing when the deployment did not mount the module) */}
       <WorkspaceSsoCard />
+
+      {/* Billing (renders nothing when the deployment did not mount the module) */}
+      <WorkspaceBillingCard />
 
       {/* API keys */}
       <Card className="space-y-3 p-5">

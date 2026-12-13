@@ -950,6 +950,9 @@ class RBACManager:
                 if inv.get("tenant_id") != tenant_id
             ]
             (state.get("workspace_sso_configs") or {}).pop(tenant_id, None)
+            # The Stripe customer stays with Stripe; dropping the mapping means a later
+            # webhook for that customer can no longer be attributed to a deleted workspace.
+            (state.get("workspace_billing") or {}).pop(tenant_id, None)
             for key in ("workspace_sso_flows", "workspace_sso_links"):
                 if key in state:
                     state[key] = {k: v for k, v in state[key].items() if v.get("tenant_id") != tenant_id}

@@ -14,25 +14,6 @@ const VALID_LOCALE_PREFS: ReadonlySet<string> = new Set([
   "ja",
 ]);
 
-function readBool(key: string, fallback: boolean): boolean {
-  try {
-    const raw = localStorage.getItem(key);
-    if (raw === "true") return true;
-    if (raw === "false") return false;
-  } catch {
-    // ignore storage errors
-  }
-  return fallback;
-}
-
-function writeBool(key: string, val: boolean) {
-  try {
-    localStorage.setItem(key, String(val));
-  } catch {
-    // ignore storage errors
-  }
-}
-
 function getInitialTheme(): ThemePreference {
   try {
     const saved = localStorage.getItem("stacksprout-theme");
@@ -53,16 +34,6 @@ function getInitialLocale(): LocalePreference {
   return "system";
 }
 
-function getInitialCollection(): string {
-  try {
-    const saved = localStorage.getItem("stacksprout-active-collection");
-    if (saved && saved.trim()) return saved;
-  } catch {
-    // ignore
-  }
-  return "default";
-}
-
 export function applyThemeToDom(pref: ThemePreference) {
   const dark =
     pref === "dark" ||
@@ -74,59 +45,25 @@ export function applyThemeToDom(pref: ThemePreference) {
   }
 }
 
+/**
+ * Appearance preferences only. Layout state (sidebar collapse, drawers, command palette)
+ * belongs to the shell kit, which persists it itself — see `useShellState`.
+ */
 interface WorkspaceState {
-  activeCollection: string;
-  setActiveCollection: (name: string) => void;
-
   theme: ThemePreference;
   setTheme: (theme: ThemePreference) => void;
 
   locale: LocalePreference;
   setLocale: (locale: LocalePreference) => void;
-
-  sidebarCollapsed: boolean;
-  toggleSidebar: () => void;
-
-  chatHistoryOpen: boolean;
-  setChatHistoryOpen: (open: boolean) => void;
-
-  navChatListOpen: boolean;
-  setNavChatListOpen: (open: boolean) => void;
-
-  chatJumpRailOpen: boolean;
-  setChatJumpRailOpen: (open: boolean) => void;
-
-  commandOpen: boolean;
-  setCommandOpen: (open: boolean) => void;
-
-  uploadOpen: boolean;
-  uploadPresetExternalId: string | null;
-  uploadPresetTitle: string | null;
-  openUploadModal: (externalId?: string | null, title?: string | null) => void;
-  closeUploadModal: () => void;
-
-  tourOpen: boolean;
-  openTour: () => void;
-  closeTour: () => void;
 }
 
 export const useWorkspaceStore = create<WorkspaceState>((set) => ({
-  activeCollection: getInitialCollection(),
-  setActiveCollection: (name) => {
-    try {
-      localStorage.setItem("stacksprout-active-collection", name);
-    } catch {
-      // ignore
-    }
-    set({ activeCollection: name });
-  },
-
   theme: getInitialTheme(),
   setTheme: (theme) => {
     try {
       localStorage.setItem("stacksprout-theme", theme);
     } catch {
-      // ignore
+      // ignore storage errors
     }
     applyThemeToDom(theme);
     set({ theme });
@@ -137,57 +74,8 @@ export const useWorkspaceStore = create<WorkspaceState>((set) => ({
     try {
       localStorage.setItem("stacksprout-locale", locale);
     } catch {
-      // ignore
+      // ignore storage errors
     }
     set({ locale });
   },
-
-  sidebarCollapsed: readBool("stacksprout-sidebar-collapsed", false),
-  toggleSidebar: () =>
-    set((s) => {
-      const next = !s.sidebarCollapsed;
-      writeBool("stacksprout-sidebar-collapsed", next);
-      return { sidebarCollapsed: next };
-    }),
-
-  chatHistoryOpen: readBool("stacksprout-chat-history-open", true),
-  setChatHistoryOpen: (open) => {
-    writeBool("stacksprout-chat-history-open", open);
-    set({ chatHistoryOpen: open });
-  },
-
-  navChatListOpen: readBool("stacksprout-nav-chat-list-open", true),
-  setNavChatListOpen: (open) => {
-    writeBool("stacksprout-nav-chat-list-open", open);
-    set({ navChatListOpen: open });
-  },
-
-  chatJumpRailOpen: readBool("stacksprout-chat-jump-open", false),
-  setChatJumpRailOpen: (open) => {
-    writeBool("stacksprout-chat-jump-open", open);
-    set({ chatJumpRailOpen: open });
-  },
-
-  commandOpen: false,
-  setCommandOpen: (open) => set({ commandOpen: open }),
-
-  uploadOpen: false,
-  uploadPresetExternalId: null,
-  uploadPresetTitle: null,
-  openUploadModal: (externalId = null, title = null) =>
-    set({
-      uploadOpen: true,
-      uploadPresetExternalId: externalId,
-      uploadPresetTitle: title,
-    }),
-  closeUploadModal: () =>
-    set({
-      uploadOpen: false,
-      uploadPresetExternalId: null,
-      uploadPresetTitle: null,
-    }),
-
-  tourOpen: false,
-  openTour: () => set({ tourOpen: true }),
-  closeTour: () => set({ tourOpen: false }),
 }));

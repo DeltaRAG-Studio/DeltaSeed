@@ -23,6 +23,15 @@ grouped under `Added`, `Changed`, `Deprecated`, `Removed`, `Fixed`, `Security`.
   so a public deployment cannot be pointed at a model server on a private network.
 - Backend tests for the AI module: provider resolution, endpoint guard, conversation CRUD,
   cross-workspace isolation and the streaming error frame.
+- Shell kit (`frontend/src/components/shell`): the application shell decomposed into
+  config-driven parts — `AppShell`, `Sidebar`, `SidebarBrand`, `SidebarNav`,
+  `WorkspaceSwitcher`, `UserMenu`, `TopBar`, `MobileTabBar`, `CommandPalette`,
+  `ThemeToggle`, `NewWorkspaceDialog` and `useShellState`. Navigation, workspaces, menu
+  entries, commands and every label arrive as props, so the kit fetches nothing and knows
+  nothing about the product. It restores DeltaRAG Studio's shell — floating sidebar,
+  workspace switcher, account footer, ⌘K palette, mobile tab bar — which the previous
+  hand-written sidebar had dropped.
+- Render tests for the shell kit (`components/shell/shell.test.tsx`).
 - Enterprise SSO module (`STACKSPROUT_SSO_ENABLED`): one OIDC relying party per
   workspace. Administrators enter an issuer, client id and secret, must complete a test
   sign-in before enabling, and can hand out a workspace sign-in link. First sign-in is
@@ -47,6 +56,11 @@ grouped under `Added`, `Changed`, `Deprecated`, `Removed`, `Fixed`, `Security`.
   retrieval stack and is gone from the storage contract, both backends and the API.
 - `provider: none` now leaves the AI module unmounted even when `STACKSPROUT_AI_ENABLED`
   is set, instead of mounting routes that could only fail.
+- `components/layout/AppShell.tsx` is now only the StackSprout wiring (stores → props);
+  the layout itself lives in the shell kit and is reused unchanged by future projects.
+- `stores/workspaceStore.ts` keeps theme and locale only. Sidebar, chat-history, upload and
+  tour state were unused leftovers from the retrieval stack; the shell persists its own
+  collapse preference.
 
 ## [0.1.0] - 2026-12-13
 

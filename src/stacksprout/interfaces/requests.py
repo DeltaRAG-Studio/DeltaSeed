@@ -108,16 +108,6 @@ class InviteRespondRequest(BaseModel):
     reason: str = Field(default="", max_length=280)
 
 
-class ImChannelUpsert(BaseModel):
-    platform: str
-    name: str = ""
-    mode: str = ""
-    enabled: bool = True
-    collection_name: str = ""
-    locale: str = "en"
-    credentials: dict[str, str] = Field(default_factory=dict)
-
-
 class LoginRequest(BaseModel):
     email: str = Field(min_length=3, max_length=120)
     password: str = Field(min_length=1, max_length=128)

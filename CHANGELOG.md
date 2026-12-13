@@ -102,6 +102,16 @@ grouped under `Added`, `Changed`, `Deprecated`, `Removed`, `Fixed`, `Security`.
   tour state were unused leftovers from the retrieval stack; the shell persists its own
   collapse preference.
 
+### Removed
+
+- The collection access-control layer in `auth.py` — the tenant map, per-collection
+  grants, `access_level`, `annotate_collections`, `collection_access_detail` and
+  `set_collection_access`, about 250 lines with no caller since the retrieval stack left
+  the template. `collection_tenants` and `collection_acl` are no longer written to the
+  RBAC state, and deleting a workspace no longer reports `removed_collections`.
+- The orphan `ImChannelUpsert` request model, which described an IM channel bound to a
+  knowledge collection and had no router.
+
 ## [0.1.0] - 2026-12-13
 
 First public extraction. The project starts from DeltaRAG Studio's account, tenancy and

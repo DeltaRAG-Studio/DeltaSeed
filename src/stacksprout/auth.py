@@ -153,7 +153,6 @@ class RBACManager:
             "session_ttl_hours": self.session_ttl_hours,
             "allowed_email_domains": [],
             "allow_workspace_creation": True,
-            "collection_tenants": {"default": "default"},
             "conversation_tenants": {},
             "conversation_owners": {},
         }
@@ -922,12 +921,6 @@ class RBACManager:
             state["join_links"] = [
                 link for link in (state.get("join_links") or []) if link.get("tenant_id") != tenant_id
             ]
-            col_map = dict(state.get("collection_tenants") or {})
-            removed_cols = [c for c, tid in col_map.items() if tid == tenant_id and c != "default"]
-            for c in removed_cols:
-                col_map.pop(c, None)
-            state["collection_tenants"] = col_map
-
             conv_map = dict(state.get("conversation_tenants") or {})
             owner_map = dict(state.get("conversation_owners") or {})
             removed_convs = [cid for cid, tid in conv_map.items() if tid == tenant_id]
@@ -936,10 +929,6 @@ class RBACManager:
                 owner_map.pop(cid, None)
             state["conversation_tenants"] = conv_map
             state["conversation_owners"] = owner_map
-            acl = dict(state.get("collection_acl") or {})
-            for name in removed_cols:
-                acl.pop(name, None)
-            state["collection_acl"] = acl
             state["invitations"] = [
                 inv
                 for inv in (state.get("invitations") or [])
@@ -957,7 +946,6 @@ class RBACManager:
             return {
                 "deleted": tenant_id,
                 "name": target["name"],
-                "removed_collections": removed_cols,
                 "removed_conversations": removed_convs,
             }
 
@@ -1320,7 +1308,7 @@ class RBACManager:
     # --- Tenant Resource Isolation (Collections & Conversations) ---
 
     async def list_user_cards(self) -> list[dict[str, Any]]:
-        """Public identity cards used to label knowledge-base creators."""
+        """Public identity cards used to label resource creators."""
         state = await self._load()
         cards = []
         for user in state.get("users") or []:
@@ -1339,61 +1327,6 @@ class RBACManager:
                 }
             )
         return cards
-
-    async def get_collection_tenant_map(self) -> dict[str, str]:
-        state = await self._load()
-        col_map = dict(state.get("collection_tenants") or {})
-        col_map.setdefault("default", "default")
-        return col_map
-
-    async def get_collection_owner(self, collection_name: str) -> str:
-        col_map = await self.get_collection_tenant_map()
-        return col_map.get(collection_name, "default")
-
-    async def assign_collection(self, collection_name: str, tenant_id: str) -> None:
-
-        def update(state: dict[str, Any], commit: Callable[[], None]) -> None:
-            col_map = dict(state.get("collection_tenants") or {})
-            col_map.setdefault("default", "default")
-            col_map[collection_name] = tenant_id
-            state["collection_tenants"] = col_map
-            commit()
-
-        await self._mutate(update)
-
-    async def rename_collection(self, old_name: str, new_name: str) -> None:
-        if old_name == new_name:
-            return
-
-        def update(state: dict[str, Any], commit: Callable[[], None]) -> None:
-            col_map = dict(state.get("collection_tenants") or {})
-            owner = col_map.pop(old_name, None)
-            if owner is not None:
-                col_map[new_name] = owner
-            state["collection_tenants"] = col_map
-            acl = dict(state.get("collection_acl") or {})
-            if old_name in acl:
-                acl[new_name] = acl.pop(old_name)
-                state["collection_acl"] = acl
-            commit()
-
-        await self._mutate(update)
-
-    async def unassign_collection(self, collection_name: str) -> None:
-
-        def update(state: dict[str, Any], commit: Callable[[], None]) -> None:
-            col_map = dict(state.get("collection_tenants") or {})
-            acl = dict(state.get("collection_acl") or {})
-            changed = col_map.pop(collection_name, None) is not None
-            if collection_name in acl:
-                acl.pop(collection_name, None)
-                state["collection_acl"] = acl
-                changed = True
-            if changed:
-                state["collection_tenants"] = col_map
-                commit()
-
-        await self._mutate(update)
 
     async def get_conversation_tenant_map(self) -> dict[str, str]:
         state = await self._load()
@@ -2009,187 +1942,6 @@ class RBACManager:
         if user.get("role") == "admin":
             return True
         return tenant_id in (user.get("tenant_ids") or [user.get("tenant_id")])
-
-    def access_level(
-        self,
-        state: dict[str, Any],
-        user: dict[str, Any] | None,
-        *,
-        name: str,
-        tenant_id: str,
-        created_by: str,
-    ) -> str | None:
-        if user is None:
-            return "write"
-        if user.get("role") == "admin":
-            return "write"
-        if not self._member_of(user, tenant_id):
-            return None
-        if self._effective_role(user, tenant_id) == "admin":
-            return "write"
-        if created_by and created_by == user.get("user_id"):
-            return "write"
-        acl = (state.get("collection_acl") or {}).get(name) or {}
-        if (acl.get("mode") or "inherit") == "custom":
-            grant = (acl.get("grants") or {}).get(user.get("user_id"))
-            return grant if grant in {"read", "write"} else None
-        role = self._effective_role(user, tenant_id)
-        if role == "member":
-            return "write"
-        if role == "viewer":
-            return "read"
-        return None
-
-    async def collection_access_level(
-        self,
-        user: dict[str, Any] | None,
-        *,
-        name: str,
-        tenant_id: str,
-        created_by: str,
-    ) -> str | None:
-        state = await self._load()
-        return self.access_level(
-            state, user, name=name, tenant_id=tenant_id, created_by=created_by
-        )
-
-    async def readable_collection_names(
-        self, user: dict[str, Any] | None, collections: list[Any],
-    ) -> list[str]:
-        state = await self._load()
-        return [
-            item.name for item in collections
-            if self.access_level(state, user, name=item.name, tenant_id=item.tenant_id, created_by=item.created_by)
-        ]
-
-    async def annotate_collections(
-        self, specs: list[dict[str, Any]], user: dict[str, Any] | None
-    ) -> list[dict[str, Any]]:
-        state = await self._load()
-        cards = []
-        for account in state.get("users") or []:
-            if not account.get("is_active", True):
-                continue
-            cards.append(
-                {
-                    "user_id": account["user_id"],
-                    "username": account.get("username") or "",
-                    "avatar_url": account.get("avatar_url") or "",
-                    "avatar_color": account.get("avatar_color") or "#18181b",
-                    "role": account.get("role") or "member",
-                    "tenant_ids": list(account.get("tenant_ids") or [account.get("tenant_id")]),
-                    "tenant_roles": dict(account.get("tenant_roles") or {}),
-                    "created_at": account.get("created_at") or "",
-                }
-            )
-        by_id = {card["user_id"]: card for card in cards}
-        annotated = []
-        for spec in specs:
-            name = spec["name"]
-            tenant_id = spec["tenant_id"]
-            created_by = spec.get("created_by") or ""
-            level = self.access_level(
-                state, user, name=name, tenant_id=tenant_id, created_by=created_by
-            )
-            acl = (state.get("collection_acl") or {}).get(name) or {}
-            mode = acl.get("mode") or "inherit"
-            contributors = []
-            for card in cards:
-                if card["user_id"] == created_by:
-                    continue
-                account = next(
-                    (u for u in state["users"] if u["user_id"] == card["user_id"]),
-                    None,
-                )
-                if account is not None and self._effective_role(account, tenant_id) == "admin":
-                    continue
-                other = self.access_level(
-                    state,
-                    account,
-                    name=name,
-                    tenant_id=tenant_id,
-                    created_by=created_by,
-                )
-                if other == "write":
-                    contributors.append(
-                        {
-                            "user_id": card["user_id"],
-                            "username": card["username"],
-                            "avatar_url": card["avatar_url"],
-                            "avatar_color": card["avatar_color"],
-                        }
-                    )
-            can_manage = False
-            if user is not None:
-                can_manage = self._is_workspace_admin(user, tenant_id) or user.get("user_id") == created_by
-            annotated.append(
-                {
-                    "my_access": level or "",
-                    "access_mode": mode,
-                    "can_manage_access": can_manage,
-                    "contributors": contributors[:5],
-                    "creator": by_id.get(created_by),
-                }
-            )
-        return annotated
-
-    async def collection_access_detail(
-        self, *, name: str, tenant_id: str, created_by: str
-    ) -> dict[str, Any]:
-        state = await self._load()
-        acl = (state.get("collection_acl") or {}).get(name) or {}
-        mode = acl.get("mode") or "inherit"
-        grants = dict(acl.get("grants") or {})
-        members = []
-        for user in state.get("users") or []:
-            if not user.get("is_active", True) or not self._member_of(user, tenant_id):
-                continue
-            if user.get("role") == "admin" and tenant_id not in (
-                user.get("tenant_ids") or [user.get("tenant_id")]
-            ):
-                continue
-            level = self.access_level(
-                state, user, name=name, tenant_id=tenant_id, created_by=created_by
-            )
-            explicit = grants.get(user["user_id"]) if mode == "custom" else None
-            members.append(
-                {
-                    "user_id": user["user_id"],
-                    "username": user.get("username") or "",
-                    "email": user.get("email") or "",
-                    "avatar_url": user.get("avatar_url") or "",
-                    "avatar_color": user.get("avatar_color") or "#18181b",
-                    "effective_role": self._effective_role(user, tenant_id),
-                    "access": explicit or level or "none",
-                    "locked": user.get("role") == "admin"
-                    or self._effective_role(user, tenant_id) == "admin"
-                    or user["user_id"] == created_by,
-                }
-            )
-        return {"mode": mode, "members": members}
-
-    async def set_collection_access(
-        self, *, name: str, tenant_id: str, mode: str, grants: dict[str, str]
-    ) -> dict[str, Any]:
-        if mode not in {"inherit", "custom"}:
-            raise ValueError("Access mode must be inherit or custom.")
-
-        def update(state: dict[str, Any], commit: Callable[[], None]) -> dict[str, Any]:
-            clean: dict[str, str] = {}
-            if mode == "custom":
-                for user in state.get("users") or []:
-                    if not self._member_of(user, tenant_id):
-                        continue
-                    grant = grants.get(user["user_id"])
-                    if grant in {"read", "write"}:
-                        clean[user["user_id"]] = grant
-            acl = dict(state.get("collection_acl") or {})
-            acl[name] = {"mode": mode, "grants": clean}
-            state["collection_acl"] = acl
-            commit()
-            return {"mode": mode, "grants": clean}
-
-        return await self._mutate(update)
 
     async def workspace_directory(self, *, actor: dict[str, Any], tenant_id: str) -> dict[str, Any]:
         if not tenant_id:

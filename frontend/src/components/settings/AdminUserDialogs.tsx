@@ -154,7 +154,7 @@ export function AdminUserDialogs({ model }: { model: AdminUsersModel }) {
         description={t("rbac.confirmDeleteMemberDesc")}
         preview={model.deleteUserTarget?.email}
         cancelLabel={t("shell.cancel")}
-        confirmLabel={t("chat.confirmDeleteBtn")}
+        confirmLabel={t("common.confirmDeleteBtn")}
         pending={model.deletePending}
         onConfirm={model.confirmDeleteUser}
       />

@@ -1,6 +1,3 @@
-export type DiffAction = "reused" | "shifted" | "inserted" | "expired";
-export type TocDiffStatus = "unchanged" | "added" | "removed" | "modified" | "shifted";
-
 export interface UsageTotals {
   prompt_tokens: number;
   output_tokens: number;

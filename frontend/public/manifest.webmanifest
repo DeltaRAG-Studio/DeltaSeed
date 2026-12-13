@@ -2,7 +2,7 @@
   "id": "/",
   "name": "StackSprout Studio",
   "short_name": "StackSprout",
-  "description": "Incremental Multimodal RAG Studio with Bi-Temporal Isolation, Merkle TOC & MCP",
+  "description": "Multi-tenant SaaS starter",
   "start_url": "/overview",
   "scope": "/",
   "display": "standalone",
@@ -39,27 +39,27 @@
   ],
   "shortcuts": [
     {
-      "name": "AI Chat",
-      "short_name": "Chat",
-      "url": "/chat",
+      "name": "Members",
+      "short_name": "Members",
+      "url": "/people",
       "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
     },
     {
-      "name": "Documents",
-      "short_name": "Docs",
-      "url": "/documents",
+      "name": "Usage",
+      "short_name": "Usage",
+      "url": "/usage",
       "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
     },
     {
-      "name": "Search Playground",
-      "short_name": "Search",
-      "url": "/playground",
+      "name": "Workspace settings",
+      "short_name": "Workspace",
+      "url": "/settings/workspace",
       "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
     },
     {
-      "name": "Document Outline",
-      "short_name": "Outline",
-      "url": "/tree",
+      "name": "API keys",
+      "short_name": "API keys",
+      "url": "/settings/api",
       "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
     }
   ]

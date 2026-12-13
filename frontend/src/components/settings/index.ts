@@ -15,6 +15,7 @@ export { ApiKeyCreateDialog } from "./ApiKeyCreateDialog";
 export { ApiTab } from "./ApiTab";
 export { ApiToolExamples } from "./ApiToolExamples";
 export { AppealContactPicker } from "./AppealContactPicker";
+export { AboutTab } from "./AboutTab";
 export { IdentityTab } from "./IdentityTab";
 export { PlatformPolicyCard } from "./PlatformPolicyCard";
 export { PlatformUsersTab } from "./PlatformUsersTab";

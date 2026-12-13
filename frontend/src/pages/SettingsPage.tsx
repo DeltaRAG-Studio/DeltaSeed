@@ -1,8 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
-import { Building2, KeyRound, Mail, User, Users } from "lucide-react";
+import { Building2, Info, KeyRound, Mail, User, Users } from "lucide-react";
 import { useEffect, useMemo } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { api } from "@/api/client";
+import { AboutTab } from "@/components/settings/AboutTab";
 import { ApiTab } from "@/components/settings/ApiTab";
 import { IdentityTab } from "@/components/settings/IdentityTab";
 import { PlatformPolicyCard } from "@/components/settings/PlatformPolicyCard";
@@ -41,7 +42,7 @@ export function SettingsPage() {
 
   // Identity is an optional module. Until health answers we assume it is there, so a
   // direct link does not flash a 404; a deployment that left it off loses the tab.
-  const { data: health } = useQuery({
+  const { data: health, isPending: healthPending } = useQuery({
     queryKey: ["system-health"],
     queryFn: () => api.getHealth(),
     staleTime: 60_000,
@@ -105,6 +106,9 @@ export function SettingsPage() {
               <Mail className="h-3.5 w-3.5" /> {t("settings.tabIdentity")}
             </TabsTrigger>
           )}
+          <TabsTrigger value="about">
+            <Info className="h-3.5 w-3.5" /> {t("settings.tabAbout")}
+          </TabsTrigger>
         </TabsList>
 
         <TabsContent value="profile">
@@ -134,6 +138,10 @@ export function SettingsPage() {
             <IdentityTab />
           </TabsContent>
         )}
+
+        <TabsContent value="about">
+          <AboutTab modules={health?.features} pending={healthPending} />
+        </TabsContent>
       </Tabs>
     </div>
   );

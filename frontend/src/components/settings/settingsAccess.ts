@@ -3,11 +3,11 @@ import type { UserView } from "@/api/types";
 /**
  * Which settings tabs exist and who may open them.
  *
- * The template ships five tabs. A product adds its own by extending
+ * The template ships six tabs. A product adds its own by extending
  * `VALID_SETTINGS_TABS` and the page's tab list — the gate, the URL slug and the
  * document title all read from here.
  */
-export const VALID_SETTINGS_TABS = ["profile", "workspace", "api", "users", "identity"] as const;
+export const VALID_SETTINGS_TABS = ["profile", "workspace", "api", "users", "identity", "about"] as const;
 
 export type SettingsTabSlug = (typeof VALID_SETTINGS_TABS)[number];
 
@@ -44,6 +44,7 @@ export function allowedSettingsTabs(input: SettingsActor): SettingsTabSlug[] {
   const tabs: SettingsTabSlug[] = ["profile", "workspace", "api"];
   if (canOpenPlatformUsers(input)) tabs.push("users");
   if (canOpenPlatformIdentity(input)) tabs.push("identity");
+  tabs.push("about");
   return tabs;
 }
 

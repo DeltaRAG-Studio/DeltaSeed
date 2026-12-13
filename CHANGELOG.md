@@ -12,6 +12,9 @@ grouped under `Added`, `Changed`, `Deprecated`, `Removed`, `Fixed`, `Security`.
 
 ### Added
 
+- Settings → About (`/settings/about`) shows the web version, licence, enabled modules,
+  project credits and installation options for all members.
+
 - Identity module (`STACKSPROUT_IDENTITY_ENABLED`, on by default): the sign-in extras the
   template's own screen already offered but no route served — email verification,
   password reset, OAuth providers (GitHub, Google, custom OIDC), passkeys, and the terms
@@ -104,6 +107,9 @@ grouped under `Added`, `Changed`, `Deprecated`, `Removed`, `Fixed`, `Security`.
 
 ### Changed
 
+- Updated sign-in, demo and install metadata for StackSprout. The sign-in footer links
+  to the changelog. Identity and About now have localized browser titles.
+
 - The API client now describes only endpoints this template serves. 77 methods that
   called the retrieval stack — collections, documents, the editor, lineage versions,
   benchmarks, IM channels, skills, MCP servers, provider keys, conversation shares and
@@ -146,6 +152,9 @@ grouped under `Added`, `Changed`, `Deprecated`, `Removed`, `Fixed`, `Security`.
 
 ### Removed
 
+- Unused translations for retired screens across all seven locales and the unused
+  document diff badge, reducing the initial JavaScript download.
+
 - The update checker (`stores/updateStore.ts`, `hooks/useUpdateWatcher.tsx` and the
   release-notes parser). It polled `/api/v1/system/check-update`, which no deployment of
   this template serves, and nothing rendered it.
@@ -169,6 +178,12 @@ grouped under `Added`, `Changed`, `Deprecated`, `Removed`, `Fixed`, `Security`.
 - Styles for the views that left with the retrieval stack: chat Markdown, the Highlight.js
   theme, the editor prose rules, the thinking shimmer, the tab-slide transitions and four
   landing-page animations — 285 lines of CSS that no component referenced.
+
+### Fixed
+
+- Restored the logo used by the sign-in page, browser icon and offline page.
+  Installed app shortcuts now open members, usage, workspace settings and API keys.
+
 
 ## [0.1.0] - 2026-12-13
 

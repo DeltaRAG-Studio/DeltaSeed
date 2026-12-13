@@ -78,7 +78,7 @@ export function TenantWorkspaceDialogs({ directory }: { directory: TenantDirecto
         description={t("rbac.confirmDeleteTenantDesc")}
         preview={deleteTenantTarget ? `${deleteTenantTarget.slug} · ${deleteTenantTarget.plan}` : undefined}
         cancelLabel={t("shell.cancel")}
-        confirmLabel={t("chat.confirmDeleteBtn")}
+        confirmLabel={t("common.confirmDeleteBtn")}
         pending={deletePending}
         onConfirm={confirmDelete}
       />

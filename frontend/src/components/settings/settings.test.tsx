@@ -5,6 +5,7 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { TenantView, UserView } from "@/api/types";
 import { translate } from "@/i18n";
+import { formatDocumentTitle } from "@/components/layout/PageTitleManager";
 import { SettingsPage } from "@/pages/SettingsPage";
 import { useAuthStore } from "@/stores/authStore";
 
@@ -59,8 +60,9 @@ function person(partial: Partial<UserView>): UserView {
 
 const initialAuth = useAuthStore.getState();
 
-function render(path: string): string {
+function render(path: string, features?: string[]): string {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  if (features) client.setQueryData(["system-health"], { features });
   const node: ReactNode = (
     <QueryClientProvider client={client}>
       <MemoryRouter initialEntries={[path]}>
@@ -97,7 +99,7 @@ describe("settings access", () => {
 
     expect(allowedSettingsTabs(open)).toEqual([...VALID_SETTINGS_TABS]);
     for (const actor of [workspace, member, demo]) {
-      expect(allowedSettingsTabs(actor)).toEqual(["profile", "workspace", "api"]);
+      expect(allowedSettingsTabs(actor)).toEqual(["profile", "workspace", "api", "about"]);
       expect(settingsTabGate("users", actor)).toBe("forbidden");
       expect(settingsTabGate("identity", actor)).toBe("forbidden");
     }
@@ -128,6 +130,12 @@ describe("settings access", () => {
     expect(canDeleteTenant(rows[1], [rows[1]])).toBe(false);
   });
 
+  it("uses a specific page title for each settings tab", () => {
+    for (const slug of VALID_SETTINGS_TABS) {
+      expect(formatDocumentTitle(`/settings/${slug}`, (key) => key)).toMatch(/^settings[.]tab/);
+    }
+  });
+
   it("has the tab and member-count labels in every locale", () => {
     for (const locale of ["zh", "zh-TW", "en", "de", "fr", "es", "ja"] as const) {
       expect(translate(locale, "settings.tabWorkspace")).not.toBe("settings.tabWorkspace");
@@ -140,6 +148,18 @@ describe("settings access", () => {
 describe("SettingsPage", () => {
   afterEach(() => {
     useAuthStore.setState(initialAuth, true);
+  });
+
+  it("shows members the deployment modules and distinguishes loading from an empty list", () => {
+    useAuthStore.setState({ initialized: true, demoMode: false, currentUser: person({}) });
+    const path = "/settings/about";
+    const empty = translate("en", "about.modulesNone");
+    expect(render(path)).not.toContain(empty);
+    expect(render(path, [])).toContain(empty);
+    const html = render(path, ["custom-module"]);
+    expect(html).toContain("custom-module");
+    expect(html).toContain("Apache-2.0");
+    expect(html).toContain("StackSprout/blob/main/CHANGELOG.md");
   });
 
   it("renders the tab bar and the profile tab", () => {

@@ -20,7 +20,7 @@ import type { AuthProviders } from "@/api/types";
 import { OfficialMark } from "@/components/auth/OfficialMarks";
 import { AsciiPrismCanvas } from "@/components/landing/AsciiPrismCanvas";
 import { OfflineBanner } from "@/components/layout/PwaManager";
-import { APP_VERSION } from "@/components/settings/aboutContent";
+import { APP_VERSION, GITHUB_REPO_URL } from "@/components/settings/aboutContent";
 import { BrandLogo } from "@/components/ui/BrandLogo";
 import { LoginSkeleton } from "@/components/ui/LoginSkeleton";
 import { LocaleSwitcher } from "@/components/ui/LocaleSwitcher";
@@ -425,7 +425,7 @@ export function LandingPage() {
       )}
 
       <div className="relative z-10 grid w-full flex-1 grid-cols-1 lg:grid-cols-[1.06fr_1fr]">
-        {/* ==================== LEFT FOREGROUND: Brand, Prism, Tagline & Classic Benchmarks ==================== */}
+        {/* ==================== LEFT FOREGROUND: Brand, Prism, Tagline ==================== */}
         <aside
           className={cn(
             "relative hidden flex-col justify-between px-8 py-7 text-fg dark:text-neutral-100 lg:flex xl:px-10",
@@ -484,7 +484,7 @@ export function LandingPage() {
               </div>
             </>
           ) : (
-            /* Classic v0.2.4 Centerpiece: Left-Panel Interactive ASCII Prism + Tagline + Classic Benchmark Cards */
+            /* Classic v0.2.4 Centerpiece: Left-Panel Interactive ASCII Prism + Tagline */
             <div className="relative z-10 mx-auto flex w-full flex-1 flex-col justify-center gap-7 py-5">
               <AsciiPrismCanvas
                 mode="classic"
@@ -506,12 +506,12 @@ export function LandingPage() {
           {/* Footer Caption */}
           <div className="relative z-10 flex items-center justify-center text-[11px] text-fg-muted dark:text-neutral-500">
             <a
-              href="https://github.com/StackSprout-Studio/StackSprout/blob/main/benchmarks/BENCHMARK_REPORT.md"
+              href={`${GITHUB_REPO_URL}/blob/main/CHANGELOG.md`}
               target="_blank"
               rel="noreferrer"
               className="underline-offset-2 transition-colors hover:text-fg hover:underline dark:hover:text-neutral-300"
             >
-              {t("landing.benchmarkReport")}
+              {t("about.changelog")}
             </a>
           </div>
         </aside>

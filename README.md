@@ -27,6 +27,7 @@ Use it as the first commit of your next SaaS instead of rebuilding auth and tena
 Landing and sign-in, multi-step registration, legal pages, overview, member
 directory, usage dashboard, workspace settings with API key management, seven UI
 locales, light/dark themes, installable PWA shell.
+Settings → About shows the frontend version, enabled server modules, licence and changelog. When supported, you can install the app there.
 
 ## Optional modules
 

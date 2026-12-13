@@ -161,6 +161,14 @@ grouped under `Added`, `Changed`, `Deprecated`, `Removed`, `Fixed`, `Security`.
   RBAC state, and deleting a workspace no longer reports `removed_collections`.
 - The orphan `ImChannelUpsert` request model, which described an IM channel bound to a
   knowledge collection and had no router.
+- Frontend dependencies nothing imported: the rich-text editor (Tiptap), Markdown, KaTeX
+  and Mermaid rendering, `diff`, the data table and resizable-panel libraries and the icon
+  pack — 16 packages and 480 transitive installs. The Markdown, Mermaid, currency and
+  reply-disclosure helpers went with them; each was referenced only by its own test. The
+  production bundle is unchanged, because the bundler already dropped all of it.
+- Styles for the views that left with the retrieval stack: chat Markdown, the Highlight.js
+  theme, the editor prose rules, the thinking shimmer, the tab-slide transitions and four
+  landing-page animations — 285 lines of CSS that no component referenced.
 
 ## [0.1.0] - 2026-12-13
 

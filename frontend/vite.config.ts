@@ -49,13 +49,6 @@ export default defineConfig({
             "sonner",
           ],
           icons: ["lucide-react"],
-          markdown: [
-            "react-markdown",
-            "remark-gfm",
-            "remark-math",
-            "rehype-katex",
-            "rehype-highlight",
-          ],
         },
       },
     },

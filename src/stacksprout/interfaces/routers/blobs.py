@@ -6,7 +6,6 @@ from pathlib import Path
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import Response
 
-from stacksprout.auth import has_permission
 from stacksprout.interfaces.deps import RequestAccess
 from stacksprout.service import StackSproutService
 from stacksprout.storage.tenant_context import system_rls_bypass
@@ -39,36 +38,18 @@ def create_router(svc: StackSproutService, access: RequestAccess) -> APIRouter:
             # The ACL checks below still gate every blob read.
             with system_rls_bypass("Authenticated blob ACL lookup"):
                 acls = await svc.storage.list_blob_acls(blob_uri)
+            # Avatars are the only blob kind this template writes. Rows left behind by
+            # another product (document chunks, editor images, chat attachments) are
+            # never authorized here, so they answer 404 instead of reaching retrieval
+            # storage that no longer exists.
             authorized = False
             for acl in acls:
-                kind = acl["resource_kind"]
-                if kind == "avatar" and (
+                if acl["resource_kind"] != "avatar":
+                    continue
+                if (
                     is_platform_admin
                     or acl["owner_user_id"] == uid
                     or acl["tenant_id"] == active_tid
-                ):
-                    authorized = True
-                    break
-                if kind == "editor_image" and acl["owner_user_id"] != uid:
-                    continue
-                if kind in {"doc_chunk", "editor_image"} and acl["tenant_id"] == active_tid:
-                    collection_id = acl["resource_id"].split(":", 1)[0]
-                    with system_rls_bypass("Check collection for blob ACL"):
-                        col = await svc.storage.get_collection_by_id(collection_id)
-                    if col and col.tenant_id == active_tid and await svc.rbac.collection_access_level(
-                        user, name=col.name, tenant_id=col.tenant_id, created_by=col.created_by
-                    ) is not None:
-                        authorized = True
-                        break
-                if (
-                    kind == "chat_attachment"
-                    and acl["tenant_id"] == active_tid
-                    and has_permission(eff_role, "chat:use")
-                    and (
-                        eff_role == "admin"
-                        or not acl["owner_user_id"]
-                        or acl["owner_user_id"] == uid
-                    )
                 ):
                     authorized = True
                     break

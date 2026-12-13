@@ -1312,7 +1312,6 @@ export interface TenantView {
   plan: "personal" | "team" | "enterprise";
   created_at: string;
   member_count?: number;
-  collection_count?: number;
   owner_user_id?: string;
   access_status?: "active" | "disabled" | "banned";
   access_reason?: string;

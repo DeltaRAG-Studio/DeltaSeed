@@ -310,8 +310,6 @@ class RBACManager:
                             implicit_appeal=not session_is_demo,
                         )
 
-        col_map = dict(state.get("collection_tenants") or {})
-        col_map.setdefault("default", "default")
         users_all = state.get("users") or []
 
         def _enrich_tenant(t: dict[str, Any]) -> dict[str, Any]:
@@ -321,12 +319,10 @@ class RBACManager:
                 for u in users_all
                 if tid in (u.get("tenant_ids") or [u.get("tenant_id")])
             )
-            collection_count = sum(1 for owner_tid in col_map.values() if owner_tid == tid)
             state_name = workspace_state(t)
             return {
                 **t,
                 "member_count": member_count,
-                "collection_count": max(1 if tid == "default" else 0, collection_count),
                 "access_status": state_name,
                 "access_reason": public_reason(t) if state_name != "active" else "",
             }

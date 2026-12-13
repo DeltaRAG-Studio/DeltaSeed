@@ -77,6 +77,11 @@ grouped under `Added`, `Changed`, `Deprecated`, `Removed`, `Fixed`, `Security`.
   that customer can no longer be attributed to a workspace that no longer exists.
 - `components/layout/AppShell.tsx` is now only the StackSprout wiring (stores → props);
   the layout itself lives in the shell kit and is reused unchanged by future projects.
+- `GET /blobs/...` authorizes avatar ACLs only. Rows left behind by a retrieval product
+  (document chunks, editor images, chat attachments) now answer 404 instead of reaching a
+  storage method this template does not have.
+- A workspace view no longer reports `collection_count`; the field was a leftover from
+  the retrieval stack and the workspace directory shows members only.
 - `stores/workspaceStore.ts` keeps theme and locale only. Sidebar, chat-history, upload and
   tour state were unused leftovers from the retrieval stack; the shell persists its own
   collapse preference.

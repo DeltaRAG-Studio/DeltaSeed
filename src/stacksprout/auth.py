@@ -123,10 +123,12 @@ class RBACManager:
 
     def __init__(
         self, storage: StorageBackend, *, session_ttl_hours: int = 168,
-        allow_open_signup: bool = True,
+        allow_open_signup: bool = True, sso_required_plan: str = "enterprise",
     ) -> None:
         self.storage = storage
         self.session_ttl_hours = session_ttl_hours
+        # Which workspace plan may hold an SSO-scoped session; empty means any plan.
+        self.sso_required_plan = sso_required_plan
         self._signup_default = allow_open_signup
         self._lock = asyncio.Lock()
         self._state_store = RbacStateStore(storage, RBAC_STATE_KEY, self._empty_state, self._lock)
@@ -238,15 +240,16 @@ class RBACManager:
             "people_enabled": u.get("people_enabled") is not False,
         }
 
-    @staticmethod
     def _sso_workspace_current(
+        self,
         state: dict[str, Any], session: dict[str, Any], user: dict[str, Any],
         tenant: dict[str, Any] | None,
     ) -> bool:
         scope = session["sso_workspace_id"]
         config = (state.get("workspace_sso_configs") or {}).get(scope) or {}
         return bool(
-            tenant and tenant["tenant_id"] == scope and tenant.get("plan") == "enterprise"
+            tenant and tenant["tenant_id"] == scope
+            and (not self.sso_required_plan or tenant.get("plan") == self.sso_required_plan)
             and workspace_state(tenant) == "active" and access_state(user) == "active"
             and user.get("role") != "pending"
             and scope in (user.get("tenant_ids") or [user.get("tenant_id")])
@@ -1989,7 +1992,9 @@ class RBACManager:
             "tenant_name": tenant.get("name") if tenant else "",
             "expires_at": invite.get("expires_at"),
             "sso_available": bool(
-                tenant and tenant.get("plan") == "enterprise" and workspace_state(tenant) == "active"
+                tenant
+                and (not self.sso_required_plan or tenant.get("plan") == self.sso_required_plan)
+                and workspace_state(tenant) == "active"
                 and not invite.get("declined_at")
                 and (state.get("workspace_sso_configs") or {}).get(tenant["tenant_id"], {}).get("enabled")
             ),

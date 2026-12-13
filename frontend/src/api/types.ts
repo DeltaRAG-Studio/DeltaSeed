@@ -712,14 +712,12 @@ export interface ProviderHealth {
 export interface SystemHealth {
   status: "ok" | "degraded";
   version: string;
-  storage_backend: string;
-  parser_backend: string;
-  docling_available: boolean;
-  embedding_dim: number;
-  cas_blob_count: number;
-  cas_total_bytes: number;
-  demo_mode?: boolean;
-  providers: ProviderHealth[];
+  initialized: boolean;
+  storage: "sqlite" | "postgres";
+  cache: "memory" | "redis";
+  ai_enabled: boolean;
+  /** Optional modules mounted for this deployment, e.g. ["sso", "ai"]. */
+  features: string[];
 }
 
 export interface McpHarnessItem {

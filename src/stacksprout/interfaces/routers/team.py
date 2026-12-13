@@ -7,6 +7,7 @@ from fastapi import APIRouter, HTTPException, Request
 
 from stacksprout.interfaces.chat_attachments import delete_chat_with_previews
 from stacksprout.interfaces.deps import RequestAccess
+from stacksprout.interfaces.notifications import maybe_send_invite
 from stacksprout.interfaces.request_tenant import bind_request_tenant
 from stacksprout.interfaces.requests import (
     AdminCreateUserRequest,
@@ -205,31 +206,20 @@ def create_router(svc: StackSproutService, access: RequestAccess) -> APIRouter:
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
         if result.get("status") == "invited" and result.get("token"):
-            from stacksprout.interfaces.routers.identity import maybe_send_invite
-
             status = await svc.rbac.get_status(access.extract_session_token(request))
-            workspace = (status.get("active_tenant") or {}).get("name") or tenant_id
-            tenants = status.get("tenants") or []
-            named = next((t for t in tenants if t.get("tenant_id") == tenant_id), None)
-            if named:
-                workspace = named.get("name") or workspace
-            try:
-                result["invite_url"] = await maybe_send_invite(
-                    svc,
-                    request,
-                    email=result["email"],
-                    token=result["token"],
-                    role=result["role"],
-                    workspace=workspace,
-                    existing_user=bool(result.get("existing_user")),
-                )
-            except Exception:
-                result["email_sent"] = False
-                base = str(request.base_url).rstrip("/")
-                path = "/people" if result.get("existing_user") else "/login"
-                result["invite_url"] = f"{base}{path}?invite={result['token']}"
-            else:
-                result["email_sent"] = True
+            named = next(
+                (t for t in status.get("tenants") or [] if t.get("tenant_id") == tenant_id),
+                None,
+            )
+            result["invite_url"], result["email_sent"] = await maybe_send_invite(
+                svc,
+                request,
+                email=result["email"],
+                token=result["token"],
+                role=result["role"],
+                workspace=(named or {}).get("name") or tenant_id,
+                existing_user=bool(result.get("existing_user")),
+            )
         return result
 
     @router.delete("/api/v1/tenants/{tenant_id}/invitations/{invite_id}")

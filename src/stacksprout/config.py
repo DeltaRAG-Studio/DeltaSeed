@@ -80,6 +80,18 @@ class LLMModelConfig(BaseModel):
         return (self.api_key or os.getenv(self.api_key_env, "")).strip()
 
 
+class SsoConfig(BaseModel):
+    """Enterprise SSO (OIDC). Off per deployment, configured per workspace.
+
+    ``required_plan`` gates which workspace plan may turn it on; leave it empty to
+    offer SSO on every plan.
+    """
+
+    enabled: bool = False
+    required_plan: str = "enterprise"
+    public_base_url: str = ""
+
+
 class ModelsConfig(BaseModel):
     llm: LLMModelConfig = Field(default_factory=LLMModelConfig)
 
@@ -151,6 +163,7 @@ class StackSproutConfig(BaseModel):
     models: ModelsConfig = Field(default_factory=ModelsConfig)
     server: ServerConfig = Field(default_factory=ServerConfig)
     auth: AuthConfig = Field(default_factory=AuthConfig)
+    sso: SsoConfig = Field(default_factory=SsoConfig)
     demo: DemoConfig = Field(default_factory=DemoConfig)
 
 
@@ -165,6 +178,7 @@ def enforce_demo_config(cfg: StackSproutConfig) -> StackSproutConfig:
     cfg.server.allow_local_provider_urls = False
     cfg.auth.allow_open_signup = False
     cfg.auth.default_signup_role = "viewer"
+    cfg.sso.enabled = False
     return cfg
 
 
@@ -210,6 +224,14 @@ def _apply_env_overrides(cfg: StackSproutConfig) -> StackSproutConfig:
         cfg.auth.allow_open_signup = _env_truthy(v)
     if v := os.getenv("STACKSPROUT_SESSION_TTL_HOURS"):
         cfg.auth.session_ttl_hours = int(v)
+
+    # Optional enterprise SSO module.
+    if (v := os.getenv("STACKSPROUT_SSO_ENABLED")) is not None and v.strip() != "":
+        cfg.sso.enabled = _env_truthy(v)
+    if (v := os.getenv("STACKSPROUT_SSO_REQUIRED_PLAN")) is not None:
+        cfg.sso.required_plan = v.strip()
+    if v := os.getenv("STACKSPROUT_PUBLIC_BASE_URL"):
+        cfg.sso.public_base_url = v.strip().rstrip("/")
 
     # Optional AI module.
     if (v := os.getenv("STACKSPROUT_AI_ENABLED")) is not None and v.strip() != "":

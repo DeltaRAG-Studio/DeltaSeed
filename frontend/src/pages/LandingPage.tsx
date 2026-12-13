@@ -26,6 +26,7 @@ import { LoginSkeleton } from "@/components/ui/LoginSkeleton";
 import { LocaleSwitcher } from "@/components/ui/LocaleSwitcher";
 import { Button, Dialog, DialogContent, DialogHeader, DialogTitle, Input } from "@/components/ui/primitives";
 import { useI18n } from "@/i18n";
+import { localize } from "@/lib/copy";
 import { TERMS_VERSION } from "@/lib/legal";
 import { loginWithPasskey } from "@/lib/passkey";
 import { cn } from "@/lib/utils";
@@ -40,7 +41,7 @@ type AuthTab = "demo" | AuthMode;
 
 export function LandingPage() {
   const navigate = useNavigate();
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const { theme, setTheme } = useWorkspaceStore();
   const {
     loaded,
@@ -76,6 +77,7 @@ export function LandingPage() {
   const [verifyCooldown, setVerifyCooldown] = useState(0);
   const [inviteToken, setInviteToken] = useState("");
   const [ssoInviteToken, setSsoInviteToken] = useState("");
+  const [ssoAvailable, setSsoAvailable] = useState(false);
   const [providers, setProviders] = useState<AuthProviders>({
     github: false,
     google: false,
@@ -318,6 +320,18 @@ export function LandingPage() {
   };
 
   const canUseSsoInvite = Boolean(ssoInviteToken && ssoInviteToken === searchParams.get("invite"));
+  useEffect(() => {
+    let cancelled = false;
+    void api
+      .getHealth()
+      .then((health) => {
+        if (!cancelled) setSsoAvailable(Boolean(health.features?.includes("sso")));
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
   const oauthChoices: {
     id: string;
     label: string;
@@ -867,7 +881,7 @@ export function LandingPage() {
                     </form>
                     )}
 
-                    {activeTab !== "demo" && !isBootstrap && !registerBlocked && (oauthChoices.length > 0 || canUseSsoInvite) && (
+                    {activeTab !== "demo" && !isBootstrap && !registerBlocked && (oauthChoices.length > 0 || canUseSsoInvite || ssoAvailable) && (
                       <div
                         className={cn(
                           "space-y-2.5 transition-[opacity,transform] duration-700 delay-200 ease-out motion-reduce:transition-none",
@@ -880,6 +894,12 @@ export function LandingPage() {
                           <span className="h-px flex-1 bg-hairline" />
                         </div>
                         <div className="flex flex-wrap gap-2">
+                          {ssoAvailable && (
+                            <AltSignIn
+                              label={localize(locale, "企业 SSO", "Enterprise SSO")}
+                              onClick={() => navigate("/sso")}
+                            />
+                          )}
                           {canUseSsoInvite && (
                             <AltSignIn
                               label={t("sso.invite")}

@@ -36,6 +36,7 @@ not enabled is never mounted, so the route genuinely returns 404.
 
 | Module | Flag | What it adds |
 | --- | --- | --- |
+| `sso` | `STACKSPROUT_SSO_ENABLED=1` | Enterprise SSO: one OIDC provider per workspace, administrator configuration with test-before-enable, invitation-bound first sign-in, explicit account linking, and a session scoped to that workspace. | 
 | `ai` | `STACKSPROUT_AI_ENABLED=1` | Conversation storage, an OpenAI-compatible `/api/v1/chat/completions` (streaming and not), usage metering. Ships disabled. |
 
 Adding your own takes three steps — create `features/<name>/router.py`, add a config flag,
@@ -47,6 +48,25 @@ STACKSPROUT_AI_ENABLED=1 STACKSPROUT_LLM_BASE_URL=https://api.openai.com/v1 \
 STACKSPROUT_LLM_API_KEY=sk-... stacksprout-api
 curl -s localhost:8000/api/v1/system/health | python3 -m json.tool   # "features": ["ai"]
 ```
+
+### Enterprise SSO
+
+SSO needs the origin the identity provider will redirect back to:
+
+```bash
+STACKSPROUT_SSO_ENABLED=1 STACKSPROUT_PUBLIC_BASE_URL=https://app.example.com stacksprout-api
+```
+
+A workspace administrator then opens **Settings → Enterprise single sign-on**, enters the
+Issuer URL, Client ID and secret, completes a test sign-in, and only then enables it. The
+provider must support RS256 ID tokens, S256 PKCE and a confidential client
+(`client_secret_basic` or `client_secret_post`); discovery is fetched over HTTPS from a
+public address only.
+
+`STACKSPROUT_SSO_REQUIRED_PLAN` (default `enterprise`) decides which workspace plan may
+turn it on — set it to an empty string to offer SSO on every plan. An SSO session is
+narrower than a normal one: it is valid for that one workspace, current only while the
+configuration revision is unchanged, and cannot reach platform administration.
 
 
 ## Quick start

@@ -44,6 +44,10 @@ def _ai_enabled(cfg: StackSproutConfig) -> bool:
     return cfg.models.llm.enabled and cfg.models.llm.provider != "none"
 
 
+def _sso_enabled(cfg: StackSproutConfig) -> bool:
+    return cfg.sso.enabled
+
+
 def _load_factory(module: str, attr: str = "create_router") -> RouterFactory:
     def factory(svc: StackSproutService, access: RequestAccess) -> APIRouter:
         from importlib import import_module
@@ -55,6 +59,18 @@ def _load_factory(module: str, attr: str = "create_router") -> RouterFactory:
 
 
 FEATURES: tuple[Feature, ...] = (
+    Feature(
+        key="sso",
+        title="Enterprise SSO",
+        description=(
+            "One OIDC identity provider per workspace: administrator-managed issuer, "
+            "test-before-enable, invitation-bound first sign-in, account linking and a "
+            "workspace-scoped session. Enable with STACKSPROUT_SSO_ENABLED=1."
+        ),
+        router_factory=_load_factory("stacksprout.features.sso.router"),
+        enabled=_sso_enabled,
+        tags=("optional", "auth"),
+    ),
     Feature(
         key="ai",
         title="AI chat",

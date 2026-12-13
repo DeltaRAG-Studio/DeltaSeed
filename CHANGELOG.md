@@ -12,6 +12,19 @@ grouped under `Added`, `Changed`, `Deprecated`, `Removed`, `Fixed`, `Security`.
 
 ### Added
 
+- Enterprise SSO module (`STACKSPROUT_SSO_ENABLED`): one OIDC relying party per
+  workspace. Administrators enter an issuer, client id and secret, must complete a test
+  sign-in before enabling, and can hand out a workspace sign-in link. First sign-in is
+  bound to an invitation; an existing account can link an enterprise identity explicitly.
+  Provider metadata, token exchange and ID-token verification (RS256, PKCE S256, nonce,
+  `azp`, `at_hash`) run against a public-address SSRF guard.
+- Configuration surface: `STACKSPROUT_PUBLIC_BASE_URL` (callback origin),
+  `STACKSPROUT_SSO_REQUIRED_PLAN` (default `enterprise`; empty allows every plan).
+- Workspace settings page for SSO, plus a `/sso` entry on the sign-in screen that only
+  appears when the deployment reports the feature as mounted.
+- `interfaces/origin.py` and `interfaces/notifications.py`: one origin resolver shared by
+  SSO, OAuth and invitations, and a mailer that degrades to returning the invite link when
+  SMTP is not configured.
 - Pluggable feature registry (`stacksprout.features`) so optional product modules —
   AI chat, enterprise SSO, billing — can be switched on without editing the router
   table. Each entry declares its configuration flag, its router factory and whether it

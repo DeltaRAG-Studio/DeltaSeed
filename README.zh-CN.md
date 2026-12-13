@@ -20,9 +20,20 @@ SQLite 默认、PostgreSQL 可选（含行级安全）；健康检查、演示�
 
 **可选模块**：靠注册表控制，而不是靠注释说明。`src/stacksprout/features/registry.py`
 声明每个可选能力的配置开关与路由工厂；未启用的模块根本不会挂载，路由是真的 404。
-内置 `ai` 模块（`STACKSPROUT_AI_ENABLED=1`）：会话存储、OpenAI 兼容的
-`/api/v1/chat/completions`（含流式）、用量计量，默认关闭。新增自己的模块只需
-"建 `features/<name>/router.py` + 加配置开关 + 注册一条 Feature"，不用改路由表。
+内置两个模块，默认都关闭：
+
+- `sso`（`STACKSPROUT_SSO_ENABLED=1`）：企业单点登录。每个工作区一个 OIDC 提供方，
+  管理员配置后必须先试登录才能启用；首次登录需绑定邀请，之后可显式绑定已有账号；
+  企业会话只在该工作区内有效，配置版本一变即失效，且无法进入平台管理。
+- `ai`（`STACKSPROUT_AI_ENABLED=1`）：会话存储、OpenAI 兼容的
+  `/api/v1/chat/completions`（含流式）、用量计量。
+
+新增自己的模块只需"建 `features/<name>/router.py` + 加配置开关 + 注册一条 Feature"，
+不用改路由表。
+
+SSO 需要知道 IdP 回调的源站：`STACKSPROUT_PUBLIC_BASE_URL=https://app.example.com`。
+`STACKSPROUT_SSO_REQUIRED_PLAN`（默认 `enterprise`）决定哪些套餐可用 SSO，
+置空表示所有套餐都可用。
 
 ## 快速开始
 

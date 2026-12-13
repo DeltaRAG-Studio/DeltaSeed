@@ -46,6 +46,7 @@ class StackSproutService:
             self.storage,
             session_ttl_hours=self.cfg.auth.session_ttl_hours,
             allow_open_signup=self.cfg.auth.allow_open_signup,
+            sso_required_plan=self.cfg.sso.required_plan,
         )
         self.demo_limiter = DemoRateLimiter()
         self.usage = UsageRecorder(self.storage, offline=self.cfg.demo.enabled)

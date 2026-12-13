@@ -38,6 +38,9 @@ const UsagePage = lazy(() =>
 const SettingsPage = lazy(() =>
   import("@/pages/SettingsPage").then((m) => ({ default: m.SettingsPage })),
 );
+const SsoPage = lazy(() =>
+  import("@/pages/SsoPage").then((m) => ({ default: m.SsoPage })),
+);
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -157,6 +160,7 @@ export function App() {
             <Routes>
               <Route path="/" element={<LandingPage />} />
               <Route path="/login" element={<LandingPage />} />
+              <Route path="/sso" element={<SsoPage />} />
               <Route path="/legal/terms" element={<LegalPage kind="terms" />} />
               <Route path="/legal/privacy" element={<LegalPage kind="privacy" />} />
               <Route

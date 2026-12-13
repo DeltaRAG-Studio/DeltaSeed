@@ -308,7 +308,7 @@ export const messages = {
 
     // Settings & MCP
     "settings.title": "设置",
-    "settings.subtitle": "配置模型服务、文档解析参数以及 MCP 客户端连接。",
+    "settings.subtitle": "管理个人账号、当前工作区、API 密钥与平台成员。",
     "settings.tabModels": "模型服务",
     "settings.tabEngine": "解析与检索",
     "settings.tabMcp": "MCP 接入",
@@ -997,6 +997,7 @@ export const messages = {
     "atlas.resetRotation": "重置旋转",
     "atlas.treemapHint": "区块面积代表分块数量占比，琥珀色标注含图表/视觉块，点击任意区块检视正文",
     "settings.tabProfile": "个人信息",
+    "settings.tabWorkspace": "工作区",
     "profile.title": "个人资料",
     "profile.subtitle": "设置你的显示名称、头像、职位与个人简介。",
     "profile.uploadAvatar": "上传头像",
@@ -1268,6 +1269,7 @@ export const messages = {
     "rbac.manageWorkspacesDesc": "勾选该成员可访问的工作区，并可按工作区单独覆盖其角色权限。",
     "rbac.workspaceRoleInherit": "跟随全局 ({role})",
     "rbac.workspaceStats": "{members} 成员 · {kbs} 知识库",
+    "rbac.workspaceMembers": "{members} 成员",
     "rbac.assignedWorkspacesCount": "{count} 个工作区",
     "rbac.allWorkspacesAccess": "全部工作区",
     // About GitHub & Update Check
@@ -1778,7 +1780,7 @@ export const messages = {
     "error.title403": "无法访问此页面",
     "error.desc403": "你的当前账号角色没有访问该资源或管理配置的权限。",
     "error.hint403": "如需此权限，请联系平台管理员或工作区管理员为你调整角色。",
-    "error.adminRequiredDetail": "此设置页仅限平台管理员访问（例如实验室开关、引擎全局配置与系统运维项）。",
+    "error.adminRequiredDetail": "此设置页仅限平台管理员访问。",
     "error.badge404": "页面不存在",
     "error.title404": "未找到你访问的页面",
     "error.desc404": "链接地址可能已失效、拼写有误，或者对应文档/会话已被移除。",
@@ -2179,7 +2181,7 @@ export const messages = {
 
     // Settings & MCP
     "settings.title": "Settings",
-    "settings.subtitle": "Configure model providers, document parsing, and MCP client access.",
+    "settings.subtitle": "Manage your account, the active workspace, API keys and platform members.",
     "settings.tabModels": "Models",
     "settings.tabEngine": "Parsing & Search",
     "settings.tabMcp": "MCP",
@@ -2868,6 +2870,7 @@ export const messages = {
     "atlas.resetRotation": "Reset rotation",
     "atlas.treemapHint": "Tile area reflects chunk volume; amber highlights visual/chart sections; click any tile to inspect",
     "settings.tabProfile": "Profile",
+    "settings.tabWorkspace": "Workspace",
     "profile.title": "Personal Profile",
     "profile.subtitle": "Manage your display name, avatar, job title, and short bio.",
     "profile.uploadAvatar": "Upload avatar",
@@ -3139,6 +3142,7 @@ export const messages = {
     "rbac.manageWorkspacesDesc": "Choose which workspaces this member can access and optionally override their role per workspace.",
     "rbac.workspaceRoleInherit": "Global ({role})",
     "rbac.workspaceStats": "{members} members · {kbs} KBs",
+    "rbac.workspaceMembers": "{members} members",
     "rbac.assignedWorkspacesCount": "{count} workspaces",
     "rbac.allWorkspacesAccess": "All workspaces",
     // About GitHub & Update Check
@@ -3648,7 +3652,7 @@ export const messages = {
     "error.title403": "Access denied",
     "error.desc403": "Your current account role does not have permission to view this resource or manage these settings.",
     "error.hint403": "Ask a Platform Admin or Workspace Admin if you need access.",
-    "error.adminRequiredDetail": "This settings section is restricted to Platform Administrators (such as Research Lab toggles, engine defaults, and system maintenance).",
+    "error.adminRequiredDetail": "This settings section is restricted to Platform Administrators.",
     "error.badge404": "Not Found",
     "error.title404": "Page not found",
     "error.desc404": "The URL may be misspelled, outdated, or the document or conversation may have been removed.",

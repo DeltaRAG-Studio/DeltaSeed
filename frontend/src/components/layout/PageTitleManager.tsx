@@ -26,17 +26,9 @@ const ROUTE_TITLES: Array<[RegExp, MessageKey]> = [
 
 const SETTINGS_TABS: Record<string, MessageKey> = {
   profile: "settings.tabProfile",
-  models: "settings.tabModels",
-  engine: "settings.tabEngine",
-  mcp: "settings.tabMcp",
-  skills: "settings.tabSkills",
-  teams: "settings.tabRbac",
-  users: "settings.tabUsers",
-  im: "settings.tabIm",
-  others: "settings.tabOthers",
+  workspace: "settings.tabWorkspace",
   api: "settings.tabApi",
-  lab: "settings.tabLab",
-  about: "settings.tabAbout",
+  users: "settings.tabUsers",
 };
 
 export function formatDocumentTitle(

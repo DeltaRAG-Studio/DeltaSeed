@@ -32,6 +32,19 @@ grouped under `Added`, `Changed`, `Deprecated`, `Removed`, `Fixed`, `Security`.
   workspace switcher, account footer, ⌘K palette, mobile tab bar — which the previous
   hand-written sidebar had dropped.
 - Render tests for the shell kit (`components/shell/shell.test.tsx`).
+- Settings kit (`frontend/src/components/settings`): the settings area decomposed into
+  reusable sections — `ProfileTab`, `ProfileAvatarEditor`, `ApiTab`, `ApiKeyCreateDialog`,
+  `ApiToolExamples`, `TenantWorkspacePanel`, `AdminUsersPanel`, `AdminUserDialogs`,
+  `UserAccessControl`, `WorkspaceAccessControl`, `AccessStatusDialog`,
+  `AppealContactPicker`, `PlatformPolicyCard`, `WorkspaceCard`, `SettingsQueryState`,
+  `SettingsSaveBar` and the `useAdminUsers` / `useTenantDirectory` / `useAccessModeration`
+  hooks. Every section is importable on its own; `pages/SettingsPage.tsx` is only the tab
+  list, the role gate and what each tab renders.
+- `/settings/:tab` with `profile`, `workspace`, `api` and `users` tabs, restoring
+  DeltaRAG Studio's tabbed settings layout. An unknown slug answers 404 and a gated tab
+  answers 403, exactly as the shell does for a missing route.
+- Tests for the settings area (`components/settings/settings.test.tsx`): the tab gate, the
+  workspace directory rules, the new labels in all seven locales, and the rendered tabs.
 - Enterprise SSO module (`STACKSPROUT_SSO_ENABLED`): one OIDC relying party per
   workspace. Administrators enter an issuer, client id and secret, must complete a test
   sign-in before enabling, and can hand out a workspace sign-in link. First sign-in is
@@ -82,6 +95,9 @@ grouped under `Added`, `Changed`, `Deprecated`, `Removed`, `Fixed`, `Security`.
   storage method this template does not have.
 - A workspace view no longer reports `collection_count`; the field was a leftover from
   the retrieval stack and the workspace directory shows members only.
+- Settings now lives under `/settings/:tab`; `/settings` redirects to `/settings/profile`.
+  The workspace card, the SSO card and the billing card share one tab, and the platform
+  policy card sits next to the user directory instead of at the bottom of a single page.
 - `stores/workspaceStore.ts` keeps theme and locale only. Sidebar, chat-history, upload and
   tour state were unused leftovers from the retrieval stack; the shell persists its own
   collapse preference.

@@ -2,7 +2,7 @@ import type { MessageKey } from "../../messages";
 
 export const jaSettings = {
   "settings.title": "設定",
-  "settings.subtitle": "モデルプロバイダ、ドキュメント解析、MCP クライアント接続を設定します。",
+  "settings.subtitle": "アカウント、アクティブなワークスペース、API キー、プラットフォームメンバーを管理します。",
   "settings.tabModels": "モデル",
   "settings.tabEngine": "解析と検索",
   "settings.tabMcp": "MCP",
@@ -183,6 +183,7 @@ export const jaSettings = {
   "settings.tabUsers": "ユーザー",
   "settings.loadErrorTitle": "システム設定の読み込みに失敗しました",
   "settings.tabProfile": "プロフィール",
+  "settings.tabWorkspace": "ワークスペース",
   "settings.tabLab": "ラボ",
   "settings.tabAbout": "この製品について",
   "settings.extraChatModelsTitle": "既定のチャット接続を使う",

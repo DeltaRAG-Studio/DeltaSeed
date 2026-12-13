@@ -175,7 +175,8 @@ export function App() {
                 <Route path="/overview" element={<OverviewPage />} />
                 <Route path="/people" element={<PeoplePage />} />
                 <Route path="/usage" element={<UsagePage />} />
-                <Route path="/settings" element={<SettingsPage />} />
+                <Route path="/settings" element={<Navigate to="/settings/profile" replace />} />
+                <Route path="/settings/:tab" element={<SettingsPage />} />
               </Route>
               <Route path="/401" element={<ErrorPage status={401} />} />
               <Route path="/403" element={<ErrorPage status={403} />} />

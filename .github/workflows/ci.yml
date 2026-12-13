@@ -92,22 +92,41 @@ jobs:
       - name: Run container and assert health, SPA and signup
         run: |
           set -euo pipefail
-          docker run -d --name ss -p 18080:8000 -e STACKSPROUT_ALLOW_OPEN_SIGNUP=true stacksprout:ci
-          for _ in $(seq 1 30); do
-            if curl -fsS --max-time 3 http://127.0.0.1:18080/api/v1/system/health >/dev/null; then break; fi
+          # A network-bound container must not hand the first account to whoever
+          # reaches the port first: STACKSPROUT_BOOTSTRAP_TOKEN is the documented
+          # gate for creating the initial administrator.
+          docker run -d --name ss -p 18080:8000 \
+            -e STACKSPROUT_ALLOW_OPEN_SIGNUP=true \
+            -e STACKSPROUT_BOOTSTRAP_TOKEN=ci-bootstrap-token \
+            stacksprout:ci
+
+          ready=0
+          for _ in $(seq 1 40); do
+            if curl -fsS --max-time 3 http://127.0.0.1:18080/api/v1/system/health >/dev/null 2>&1; then
+              ready=1
+              break
+            fi
             sleep 2
           done
+          test "$ready" = "1" || { echo "container never became healthy"; docker logs ss; exit 1; }
 
           curl -fsS http://127.0.0.1:18080/api/v1/system/health \
-            | python3 -c 'import json,sys; h=json.load(sys.stdin); assert h["status"]=="ok" and h["storage"]=="sqlite"'
+            | python3 -c 'import json,sys; h=json.load(sys.stdin); assert h["status"]=="ok" and h["storage"]=="sqlite" and h["features"]==[]'
 
           curl -fsS -H 'accept: text/html' http://127.0.0.1:18080/overview | grep -q 'id="root"'
 
           code=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:18080/api/v1/nope)
           test "$code" = "404"
 
+          # Without the token the first registration is refused.
+          code=$(curl -s -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:18080/api/v1/auth/register \
+            -H 'Content-Type: application/json' \
+            -d '{"email":"first@example.com","username":"first","password":"secret123","accept_terms":true,"terms_version":"v1"}')
+          test "$code" = "401"
+
           curl -fsS -c /tmp/cookies -X POST http://127.0.0.1:18080/api/v1/auth/register \
             -H 'Content-Type: application/json' \
+            -H 'X-StackSprout-Bootstrap-Token: ci-bootstrap-token' \
             -d '{"email":"ci@example.com","username":"ci","password":"secret123","accept_terms":true,"terms_version":"v1"}' \
             | python3 -c 'import json,sys; u=json.load(sys.stdin)["user"]; assert u["role"]=="admin"'
 

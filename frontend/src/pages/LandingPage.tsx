@@ -81,7 +81,9 @@ export function LandingPage() {
   const [providers, setProviders] = useState<AuthProviders>({
     github: false,
     google: false,
-    passkey: true,
+    // Nothing is offered until the deployment says so: with the identity module off the
+    // providers endpoint answers 404 and this default must not show a button that fails.
+    passkey: false,
     email_verification: false,
     password_reset: false,
     custom: [],

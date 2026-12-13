@@ -97,6 +97,19 @@ grouped under `Added`, `Changed`, `Deprecated`, `Removed`, `Fixed`, `Security`.
 
 ### Changed
 
+- The API client now describes only endpoints this template serves. 77 methods that
+  called the retrieval stack — collections, documents, the editor, lineage versions,
+  benchmarks, IM channels, skills, MCP servers, provider keys, conversation shares and
+  the chat extras the AI module does not implement — are gone, together with the 68 type
+  declarations nothing referenced any more: `api/client.ts` went from 1,329 to 627 lines
+  and `api/types.ts` from 1,729 to 588. What remains still covers the routes a deployment
+  actually mounts, including the ones no screen calls yet (chat conversations, identity
+  configuration, OAuth unlinking).
+- The sign-in screen offers passkeys only when the deployment reports them. With the
+  identity module off the providers endpoint answers 404, and the default no longer shows
+  a button that could only fail.
+- The repository pill on the sign-in screen is a plain link. It used to show a live star
+  count from an endpoint this template does not serve; the shape of the pill is unchanged.
 - Conversations no longer carry a `collection_name`: the field was a leftover from the
   retrieval stack and is gone from the storage contract, both backends and the API.
 - `provider: none` now leaves the AI module unmounted even when `STACKSPROUT_AI_ENABLED`
@@ -124,6 +137,14 @@ grouped under `Added`, `Changed`, `Deprecated`, `Removed`, `Fixed`, `Security`.
 
 ### Removed
 
+- The update checker (`stores/updateStore.ts`, `hooks/useUpdateWatcher.tsx` and the
+  release-notes parser). It polled `/api/v1/system/check-update`, which no deployment of
+  this template serves, and nothing rendered it.
+- DeltaRAG Studio's release notes (`components/settings/aboutContent.ts` and
+  `rcReleaseNotes.ts`). `aboutContent.ts` now carries only the version and the repository
+  URL — corrected to the repository this template actually lives at.
+- Retrieval-era helpers with no caller: chat routes, conversation grouping, editor drafts,
+  the benchmark stream hook and the markdown render throttle.
 - The collection access-control layer in `auth.py` — the tenant map, per-collection
   grants, `access_level`, `annotate_collections`, `collection_access_detail` and
   `set_collection_access`, about 250 lines with no caller since the retrieval stack left

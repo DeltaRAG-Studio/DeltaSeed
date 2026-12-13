@@ -1,24 +1,21 @@
-import { useQuery } from "@tanstack/react-query";
 import { ArrowUpRight, Star } from "lucide-react";
-import { api } from "@/api/client";
 import { GITHUB_REPO_URL } from "@/components/settings/aboutContent";
 import { useI18n } from "@/i18n";
 import { cn } from "@/lib/utils";
 
+/**
+ * A plain link to the repository. DeltaRAG Studio showed a live star count here, which
+ * needed a backend endpoint this template does not have; the pill keeps its shape and
+ * simply links out.
+ */
 export function RepositoryStarLink({ detailed = false }: { detailed?: boolean }) {
-  const { locale, t } = useI18n();
-  const { data } = useQuery({
-    queryKey: ["repository-info"],
-    queryFn: api.getRepositoryInfo,
-    staleTime: 5 * 60 * 1000,
-  });
-  const count = data?.stars == null ? null : new Intl.NumberFormat(locale).format(data.stars);
+  const { t } = useI18n();
   return (
     <a
-      href={data?.repo_url || GITHUB_REPO_URL}
+      href={GITHUB_REPO_URL}
       target="_blank"
       rel="noreferrer"
-      aria-label={[t("about.starOnGithub"), count].filter(Boolean).join(" · ")}
+      aria-label={t("about.starOnGithub")}
       className={cn(
         "inline-flex shrink-0 items-center gap-1.5 border border-hairline bg-card/80 font-medium text-fg-secondary transition-colors hover:border-hairline-strong hover:text-fg",
         detailed
@@ -27,8 +24,7 @@ export function RepositoryStarLink({ detailed = false }: { detailed?: boolean })
       )}
     >
       <Star className={cn("text-amber-500", detailed ? "size-3.5" : "size-3")} />
-      {(detailed || count == null) && <span>{detailed ? t("about.starOnGithub") : "GitHub"}</span>}
-      {count != null && <span className="font-mono tabular-nums">{count}</span>}
+      <span>{detailed ? t("about.starOnGithub") : "GitHub"}</span>
       {detailed && <ArrowUpRight className="size-3 shrink-0 opacity-70" />}
     </a>
   );

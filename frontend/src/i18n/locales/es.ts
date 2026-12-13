@@ -1567,7 +1567,7 @@ export const es: Record<MessageKey, string> = {
   "profile.passkeyAdded": "Passkey guardada",
   "profile.noPasskeys": "Aún no hay Passkeys.",
   "settings.tabIm": "IM",
-  "settings.tabOthers": "Otros",
+  "settings.tabIdentity": "Identidad",
   "others.title": "Sitio e identidad",
   "others.subtitle": "Configura el origen público, las aplicaciones OAuth y el servidor SMTP para verificar correos.",
   "others.publicBase": "URL pública",

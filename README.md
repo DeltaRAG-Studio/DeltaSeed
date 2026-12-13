@@ -36,7 +36,7 @@ not enabled is never mounted, so the route genuinely returns 404.
 
 | Module | Flag | What it adds |
 | --- | --- | --- |
-| `identity` | on by default, `STACKSPROUT_IDENTITY_ENABLED=0` to remove | Sign-in extras beyond email and password: email verification, password reset, OAuth providers (GitHub, Google, custom OIDC), passkeys, and the terms gate for accounts an OAuth provider created. Each part degrades on its own — password reset answers 404 until SMTP allows it. |
+| `identity` | on by default, `STACKSPROUT_IDENTITY_ENABLED=0` to remove | Sign-in extras beyond email and password: email verification, password reset, OAuth providers (GitHub, Google, custom OIDC), passkeys, and the terms gate for accounts an OAuth provider created. Each part degrades on its own — password reset answers 404 until SMTP allows it. Platform administrators configure it under Settings → Identity. |
 | `sso` | `STACKSPROUT_SSO_ENABLED=1` | Enterprise SSO: one OIDC provider per workspace, administrator configuration with test-before-enable, invitation-bound first sign-in, explicit account linking, and a session scoped to that workspace. | 
 | `ai` | `STACKSPROUT_AI_ENABLED=1` | Conversation storage, an OpenAI-compatible `/api/v1/chat/completions` (streaming and not), usage metering. Ships disabled. |
 | `billing` | `STACKSPROUT_BILLING_ENABLED=1` | Stripe Checkout and the hosted Billing Portal per workspace, with a signed webhook as the only writer of a paid plan. Needs both Stripe keys. |

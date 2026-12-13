@@ -22,6 +22,7 @@ vi.mock("@/stores/authStore", async (importOriginal) => {
 });
 import {
   allowedSettingsTabs,
+  canOpenPlatformIdentity,
   canOpenPlatformUsers,
   settingsTabGate,
   VALID_SETTINGS_TABS,
@@ -88,7 +89,7 @@ describe("settings access", () => {
     expect(canOpenPlatformUsers({ initialized: true, demoMode: true, currentUser: admin })).toBe(false);
   });
 
-  it("keeps the three personal tabs for everyone and gates the users tab", () => {
+  it("keeps the three personal tabs for everyone and gates the platform tabs", () => {
     const open = { initialized: true, demoMode: false, currentUser: admin };
     const workspace = { initialized: true, demoMode: false, currentUser: tenantAdmin };
     const member = { initialized: true, demoMode: false, currentUser: { role: "member" as const } };
@@ -98,11 +99,21 @@ describe("settings access", () => {
     for (const actor of [workspace, member, demo]) {
       expect(allowedSettingsTabs(actor)).toEqual(["profile", "workspace", "api"]);
       expect(settingsTabGate("users", actor)).toBe("forbidden");
+      expect(settingsTabGate("identity", actor)).toBe("forbidden");
     }
     expect(settingsTabGate("users", open)).toBe("allow");
+    expect(settingsTabGate("identity", open)).toBe("allow");
     expect(settingsTabGate("api", member)).toBe("allow");
     expect(settingsTabGate("nope", open)).toBe("missing");
     expect(settingsTabGate(undefined, open)).toBe("allow");
+  });
+
+  it("gates the identity tab the way the API does", () => {
+    expect(canOpenPlatformIdentity({ initialized: true, demoMode: false, currentUser: admin })).toBe(true);
+    expect(canOpenPlatformIdentity({ initialized: true, demoMode: false, currentUser: tenantAdmin })).toBe(false);
+    expect(canOpenPlatformIdentity({ initialized: true, demoMode: false, currentUser: { role: "member" } })).toBe(false);
+    expect(canOpenPlatformIdentity({ initialized: false, demoMode: false, currentUser: admin })).toBe(false);
+    expect(canOpenPlatformIdentity({ initialized: true, demoMode: true, currentUser: admin })).toBe(false);
   });
 
   it("filters tenants and protects the default workspace", () => {
@@ -155,6 +166,26 @@ describe("SettingsPage", () => {
       activeTenant: tenant({ tenant_id: "default", name: "Acme Core" }),
     });
     expect(render("/settings/users")).toContain("Users</button>");
+  });
+
+  it("offers the identity tab to a platform admin and keeps it from a member", () => {
+    useAuthStore.setState({
+      initialized: true,
+      demoMode: false,
+      currentUser: person({ role: "admin" }),
+      activeTenant: tenant({ tenant_id: "default", name: "Acme Core" }),
+    });
+    expect(render("/settings/identity")).toContain("Identity</button>");
+
+    useAuthStore.setState({
+      initialized: true,
+      demoMode: false,
+      currentUser: person({ role: "member" }),
+      activeTenant: tenant({ tenant_id: "default", name: "Acme Core" }),
+    });
+    const html = render("/settings/profile");
+    expect(html).not.toContain("Identity</button>");
+    expect(render("/settings/identity")).toContain("403");
   });
 
   it("answers 403 for a gated tab and 404 for an unknown one", () => {

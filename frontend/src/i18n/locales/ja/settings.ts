@@ -192,7 +192,7 @@ export const jaSettings = {
   "settings.addExtraModelBtn": "モデルを追加",
   "settings.tabApi": "API",
   "settings.tabIm": "IM",
-  "settings.tabOthers": "その他",
+  "settings.tabIdentity": "ID",
   "settings.presetDashscopeIntlTitle": "Alibaba Bailian（海外）",
   "settings.presetDashscopeIntlSub": "シンガポール · dashscope-intl.aliyuncs.com",
   "settings.presetDashscopeIntlBadge": "インターナショナル",

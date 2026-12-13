@@ -101,6 +101,73 @@ def test_identity_config_is_administrator_only(studio: TestClient) -> None:
     assert studio.get("/api/v1/identity/config").status_code == 401
 
 
+def test_identity_config_round_trip_matches_the_settings_form(studio: TestClient) -> None:
+    """The settings tab sends exactly this shape; the API has to accept and apply it."""
+    payload = {
+        "public_base_url": "https://app.example.com",
+        "oauth": {
+            "github": {"enabled": True, "client_id": "gh-id", "client_secret": "gh-secret"},
+            # An untouched secret is omitted rather than sent empty.
+            "google": {"enabled": False, "client_id": ""},
+            "custom": [
+                {
+                    "name": "Acme OIDC",
+                    "enabled": False,
+                    "client_id": "acme-id",
+                    "authorize_url": "https://idp.example.com/authorize",
+                    "token_url": "https://idp.example.com/token",
+                    "userinfo_url": "https://idp.example.com/userinfo",
+                    "issuer": "https://idp.example.com",
+                    "jwks_url": "https://idp.example.com/jwks",
+                    "token_auth_method": "client_secret_post",
+                    "scopes": "openid email profile",
+                    "icon_url": "",
+                }
+            ],
+        },
+        "smtp": {
+            "enabled": True,
+            "host": "smtp.example.com",
+            "port": 587,
+            "username": "mailer",
+            "password": "hunter2",
+            "from_address": "noreply@example.com",
+            "from_name": "StackSprout",
+            "security": "starttls",
+            "require_verification": True,
+            "allow_password_reset": True,
+        },
+    }
+    res = studio.put("/api/v1/identity/config", json=payload)
+    assert res.status_code == 200, res.text
+    saved = res.json()
+
+    assert saved["public_base_url"] == "https://app.example.com"
+    assert saved["oauth"]["github"]["enabled"] is True
+    assert saved["oauth"]["github"]["has_secret"] is True
+    assert saved["oauth"]["google"]["has_secret"] is False
+    assert [row["name"] for row in saved["oauth"]["custom"]] == ["Acme OIDC"]
+    assert saved["smtp"]["host"] == "smtp.example.com"
+    assert saved["smtp"]["has_password"] is True
+    assert saved["smtp"]["require_verification"] is True
+
+    providers = studio.get("/api/v1/auth/providers").json()
+    assert providers["github"] is True
+    assert providers["google"] is False
+    assert providers["email_verification"] is True
+    assert providers["password_reset"] is True
+    # The custom provider is saved but still switched off, so it stays off the sign-in screen.
+    assert providers["custom"] == []
+
+    # Saving again without a secret keeps the stored one, which is what the form does.
+    again = studio.put(
+        "/api/v1/identity/config",
+        json={"oauth": {"github": {"enabled": True, "client_id": "gh-id"}}},
+    )
+    assert again.status_code == 200, again.text
+    assert again.json()["oauth"]["github"]["has_secret"] is True
+
+
 def test_password_reset_is_unavailable_until_smtp_allows_it(studio: TestClient) -> None:
     res = studio.post("/api/v1/auth/password-reset/send", json={"account": ACCOUNT["email"]})
     assert res.status_code == 404

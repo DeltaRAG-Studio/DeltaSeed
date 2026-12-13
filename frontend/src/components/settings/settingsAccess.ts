@@ -3,11 +3,11 @@ import type { UserView } from "@/api/types";
 /**
  * Which settings tabs exist and who may open them.
  *
- * The template ships four tabs. A product adds its own by extending
+ * The template ships five tabs. A product adds its own by extending
  * `VALID_SETTINGS_TABS` and the page's tab list — the gate, the URL slug and the
  * document title all read from here.
  */
-export const VALID_SETTINGS_TABS = ["profile", "workspace", "api", "users"] as const;
+export const VALID_SETTINGS_TABS = ["profile", "workspace", "api", "users", "identity"] as const;
 
 export type SettingsTabSlug = (typeof VALID_SETTINGS_TABS)[number];
 
@@ -22,13 +22,28 @@ type SettingsActor = {
 };
 
 /** Real signed-in platform admins only. Demo, bootstrap, and workspace roles stay out. */
-export function canOpenPlatformUsers(input: SettingsActor): boolean {
+function isPlatformAdmin(input: SettingsActor): boolean {
   return Boolean(input.initialized && !input.demoMode && input.currentUser?.role === "admin");
+}
+
+export function canOpenPlatformUsers(input: SettingsActor): boolean {
+  return isPlatformAdmin(input);
+}
+
+/**
+ * Identity settings write platform-wide sign-in configuration (OAuth apps, SMTP), so
+ * they need the same platform-admin role the API enforces. Whether the tab exists at
+ * all additionally depends on the optional identity module being mounted — the page
+ * reads that from system health.
+ */
+export function canOpenPlatformIdentity(input: SettingsActor): boolean {
+  return isPlatformAdmin(input);
 }
 
 export function allowedSettingsTabs(input: SettingsActor): SettingsTabSlug[] {
   const tabs: SettingsTabSlug[] = ["profile", "workspace", "api"];
   if (canOpenPlatformUsers(input)) tabs.push("users");
+  if (canOpenPlatformIdentity(input)) tabs.push("identity");
   return tabs;
 }
 

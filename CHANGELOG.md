@@ -19,6 +19,11 @@ grouped under `Added`, `Changed`, `Deprecated`, `Removed`, `Fixed`, `Security`.
   extraction; only the router was missing, so the sign-in screen was calling endpoints
   that answered 404. Each part still degrades on its own: password reset answers 404
   until SMTP allows it, and an OAuth provider is only offered once it is configured.
+- Settings → Identity: the administrator screen for that module — the public origin,
+  GitHub and Google apps, custom OIDC providers with icon upload, and SMTP with a test
+  send. It is the DeltaRAG Studio form unchanged, minus the retrieval-era connector
+  section, and the tab disappears when the deployment did not mount the module. The tab
+  is gated to platform administrators, the same role the API requires.
 - The feature registry can install module middleware, so a module owns its whole surface
   instead of asking the application to know about it.
 - Backend tests for the identity module: what `/api/v1/auth/providers` reports, the
@@ -26,6 +31,8 @@ grouped under `Added`, `Changed`, `Deprecated`, `Removed`, `Fixed`, `Security`.
   verification link signing an account in, registration failing closed when verification
   is configured but the module is off, the passkey register/login round trip (ES256 and
   RS256, loopback and a public origin), malformed passkey payloads, and the terms gate.
+- A configuration round-trip test that saves exactly the payload the settings tab sends,
+  so the form and `PUT /api/v1/identity/config` cannot drift apart unnoticed.
 
 - AI module hardening: provider presets (`openai_compat`, `deepseek`, `ollama`, `vllm`,
   `none`) resolve the base URL and default model, `GET /api/v1/chat/models` reports what

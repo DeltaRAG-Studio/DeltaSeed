@@ -1567,7 +1567,7 @@ export const zhTW: Record<MessageKey, string> = {
   "profile.passkeyAdded": "Passkey 已儲存",
   "profile.noPasskeys": "尚未設定 Passkey。",
   "settings.tabIm": "IM 頻道",
-  "settings.tabOthers": "其他",
+  "settings.tabIdentity": "身分",
   "others.title": "站台與身分",
   "others.subtitle": "設定對外位址、OAuth 應用程式及用於驗證電子郵件的 SMTP。",
   "others.publicBase": "對外位址",

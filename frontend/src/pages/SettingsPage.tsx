@@ -1,7 +1,10 @@
-import { Building2, KeyRound, User, Users } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { Building2, KeyRound, Mail, User, Users } from "lucide-react";
 import { useEffect, useMemo } from "react";
 import { useNavigate, useParams } from "react-router-dom";
+import { api } from "@/api/client";
 import { ApiTab } from "@/components/settings/ApiTab";
+import { IdentityTab } from "@/components/settings/IdentityTab";
 import { PlatformPolicyCard } from "@/components/settings/PlatformPolicyCard";
 import { PlatformUsersTab } from "@/components/settings/PlatformUsersTab";
 import { ProfileTab } from "@/components/settings/ProfileTab";
@@ -35,8 +38,23 @@ export function SettingsPage() {
     () => ({ initialized, demoMode, currentUser }),
     [initialized, demoMode, currentUser],
   );
-  const allowedTabs = useMemo(() => allowedSettingsTabs(actor), [actor]);
-  const gate = settingsTabGate(tab, actor);
+
+  // Identity is an optional module. Until health answers we assume it is there, so a
+  // direct link does not flash a 404; a deployment that left it off loses the tab.
+  const { data: health } = useQuery({
+    queryKey: ["system-health"],
+    queryFn: () => api.getHealth(),
+    staleTime: 60_000,
+    retry: false,
+  });
+  const identityMounted = health ? Boolean(health.features?.includes("identity")) : true;
+
+  const allowedTabs = useMemo(
+    () => allowedSettingsTabs(actor).filter((slug) => slug !== "identity" || identityMounted),
+    [actor, identityMounted],
+  );
+  const roleGate = settingsTabGate(tab, actor);
+  const gate = roleGate === "allow" && tab === "identity" && !identityMounted ? "missing" : roleGate;
   const activeTab: SettingsTabSlug =
     gate === "allow" && isValidSettingsTab(tab) ? tab : DEFAULT_TAB;
 
@@ -82,6 +100,11 @@ export function SettingsPage() {
               <Users className="h-3.5 w-3.5" /> {t("settings.tabUsers")}
             </TabsTrigger>
           )}
+          {allowedTabs.includes("identity") && (
+            <TabsTrigger value="identity">
+              <Mail className="h-3.5 w-3.5" /> {t("settings.tabIdentity")}
+            </TabsTrigger>
+          )}
         </TabsList>
 
         <TabsContent value="profile">
@@ -103,6 +126,12 @@ export function SettingsPage() {
           <TabsContent value="users" className="space-y-5">
             <PlatformUsersTab />
             <PlatformPolicyCard />
+          </TabsContent>
+        )}
+
+        {allowedTabs.includes("identity") && (
+          <TabsContent value="identity">
+            <IdentityTab />
           </TabsContent>
         )}
       </Tabs>

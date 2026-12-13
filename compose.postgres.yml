@@ -1,0 +1,11 @@
+# Overlay: PostgreSQL instead of SQLite.
+#   docker compose -f docker-compose.yml -f compose.postgres.yml --profile postgres up -d
+services:
+  app:
+    depends_on:
+      db:
+        condition: service_healthy
+        required: false
+    environment:
+      STACKSPROUT_STORAGE_BACKEND: postgres
+      STACKSPROUT_POSTGRES_DSN: postgresql://${POSTGRES_USER:-stacksprout}:${POSTGRES_PASSWORD:-stacksprout}@db:5432/${POSTGRES_DB:-stacksprout}

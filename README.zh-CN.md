@@ -18,8 +18,11 @@ SQLite 默认、PostgreSQL 可选（含行级安全）；健康检查、演示�
 **前端（React 19 + Vite + Tailwind 4）**：落地页与登录、注册、法律页、概览、成员目录、
 用量看板、工作区设置（含 API 密钥管理）、7 种界面语言、明暗主题、可安装 PWA 外壳。
 
-**可选 AI 模块**：默认关闭（`STACKSPROUT_AI_ENABLED`）。配置入口与用量计量已就位，
-接自己的对话服务时不需要动租户层。
+**可选模块**：靠注册表控制，而不是靠注释说明。`src/stacksprout/features/registry.py`
+声明每个可选能力的配置开关与路由工厂；未启用的模块根本不会挂载，路由是真的 404。
+内置 `ai` 模块（`STACKSPROUT_AI_ENABLED=1`）：会话存储、OpenAI 兼容的
+`/api/v1/chat/completions`（含流式）、用量计量，默认关闭。新增自己的模块只需
+"建 `features/<name>/router.py` + 加配置开关 + 注册一条 Feature"，不用改路由表。
 
 ## 快速开始
 
@@ -39,6 +42,24 @@ docker compose up --build                 # SQLite，单容器
 docker compose --profile postgres up --build
 ```
 
+## 开发与发布
+
+```bash
+make install          # 按锁文件安装后端与前端依赖
+make dev              # 后端热重载 + 前端 dev server
+make smoke            # 与 CI 完全一致的检查：ruff、pytest、typecheck、测试、构建、compose 校验
+make release-check    # 检查是否具备打 tag 的条件
+```
+
+后端用 ruff（100 列）+ pytest（每个用例一个独立 SQLite 库）；前端用 strict TypeScript +
+vitest。业务规则写在 `service.py`/`auth.py`，路由只做 HTTP 翻译；新的持久化必须走
+`StorageBackend`，并同时提供 SQLite 与 PostgreSQL 实现。`pre-commit install` 会把 ruff
+和前端 typecheck 挂到提交前。
+
+版本遵循 SemVer，`CHANGELOG.md` 遵循 Keep a Changelog。推送 `vX.Y.Z` tag 会触发：
+校验 → 推送多架构镜像到 GHCR → 打包 wheel/sdist、SPA 包、部署包与 `SHA256SUMS`
+→ 从变更日志提取正文创建 GitHub Release。tag 与 `pyproject.toml` 版本不一致时发布直接失败。
+
 ## 配置
 
 全部通过 `STACKSPROUT_*` 环境变量或 `stacksprout.yaml` 配置，完整清单见 [`.env.example`](.env.example)。
@@ -49,7 +70,11 @@ docker compose --profile postgres up --build
 ## 目录
 
 ```
+.github/workflows/      ci.yml（lint/测试/构建/冒烟）、release.yml（tag → 镜像与发布）
+deploy/                 nginx 反代、systemd 单元、部署说明
+scripts/                dev.sh（热重载）、smoke.sh（本地 CI）
 src/stacksprout/        auth.py（RBAC）、identity.py、service.py、config.py、home_workspace.py
+  features/             可选模块与注册表
   storage/              SQLite/PostgreSQL 后端、CAS、事件总线、租户上下文
   interfaces/           api.py、deps.py、routers/（auth/team/api_keys/usage/settings/system/blobs）
 frontend/src/           App.tsx、components/layout、pages（landing/overview/people/usage/settings）、stores

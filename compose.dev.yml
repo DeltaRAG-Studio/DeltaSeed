@@ -1,0 +1,13 @@
+# Overlay: backend with hot reload against the working tree.
+#   docker compose -f docker-compose.yml -f compose.dev.yml up
+services:
+  app:
+    build:
+      target: development
+    command: ["uvicorn", "stacksprout.interfaces.api:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]
+    volumes:
+      - ./src:/app/src:ro
+      - ./data:/app/data
+    environment:
+      STACKSPROUT_SQLITE_PATH: /app/data/stacksprout.db
+      STACKSPROUT_CAS_DIR: /app/data/blobs

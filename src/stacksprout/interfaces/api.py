@@ -13,6 +13,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from stacksprout import __version__
 from stacksprout.config import StackSproutConfig, load_config
+from stacksprout.features import mount_features
 from stacksprout.interfaces.container_startup import configure_container_startup
 from stacksprout.interfaces.deps import RequestAccess
 from stacksprout.interfaces.request_tenant import RequestTenantMiddleware
@@ -73,6 +74,10 @@ def create_app(
     app.include_router(api_keys.create_router(svc, access))
     app.include_router(usage.create_router(svc, access))
     app.include_router(blobs.create_router(svc, access))
+
+    # Optional product modules (AI chat today; SSO, billing, ... later) advertise
+    # themselves through the feature registry, so enabling one is a config change.
+    app.state.features = mount_features(app, svc, access)
 
     dist_dir = resolve_frontend_dist()
     if svc.cfg.server.serve_frontend_dist and dist_dir is not None:

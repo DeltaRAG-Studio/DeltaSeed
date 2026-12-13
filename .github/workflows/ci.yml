@@ -1,0 +1,119 @@
+name: CI
+
+on:
+  workflow_call:
+    inputs:
+      ref:
+        type: string
+        required: false
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: Backend lint & tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+
+      - name: Sync dependencies
+        run: uv sync --frozen --extra dev --extra postgres
+
+      - name: Lint
+        run: uv run ruff check src/ tests/
+
+      - name: Test
+        run: uv run pytest -q tests/
+
+  frontend:
+    name: Frontend typecheck, tests & build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.26.0
+
+      - name: Install dependencies
+        run: pnpm --dir frontend install --frozen-lockfile
+
+      - name: Typecheck, tests and production build
+        run: |
+          pnpm --dir frontend typecheck
+          pnpm --dir frontend test
+          pnpm --dir frontend build
+
+  docker:
+    name: Container build & smoke test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+
+      - name: Validate compose files
+        run: docker compose --profile postgres --profile redis config --quiet
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build runtime image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          target: runtime
+          load: true
+          tags: stacksprout:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Run container and assert health, SPA and signup
+        run: |
+          set -euo pipefail
+          docker run -d --name ss -p 18080:8000 -e STACKSPROUT_ALLOW_OPEN_SIGNUP=true stacksprout:ci
+          for _ in $(seq 1 30); do
+            if curl -fsS --max-time 3 http://127.0.0.1:18080/api/v1/system/health >/dev/null; then break; fi
+            sleep 2
+          done
+
+          curl -fsS http://127.0.0.1:18080/api/v1/system/health \
+            | python3 -c 'import json,sys; h=json.load(sys.stdin); assert h["status"]=="ok" and h["storage"]=="sqlite"'
+
+          curl -fsS -H 'accept: text/html' http://127.0.0.1:18080/overview | grep -q 'id="root"'
+
+          code=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:18080/api/v1/nope)
+          test "$code" = "404"
+
+          curl -fsS -c /tmp/cookies -X POST http://127.0.0.1:18080/api/v1/auth/register \
+            -H 'Content-Type: application/json' \
+            -d '{"email":"ci@example.com","username":"ci","password":"secret123","accept_terms":true,"terms_version":"v1"}' \
+            | python3 -c 'import json,sys; u=json.load(sys.stdin)["user"]; assert u["role"]=="admin"'
+
+          curl -fsS -b /tmp/cookies http://127.0.0.1:18080/api/v1/usage/summary \
+            | python3 -c 'import json,sys; assert json.load(sys.stdin)["totals"]["events"]==0'
+
+      - name: Container logs on failure
+        if: failure()
+        run: docker logs --tail 100 ss || true

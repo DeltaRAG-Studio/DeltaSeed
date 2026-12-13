@@ -1,0 +1,7 @@
+# Overlay: run the published image instead of building locally.
+#   docker compose -f docker-compose.yml -f compose.ghcr.yml up -d
+services:
+  app:
+    build: !reset null
+    image: ${STACKSPROUT_IMAGE:-ghcr.io/deltarag-studio/stacksprout:latest}
+    pull_policy: always

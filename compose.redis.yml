@@ -1,0 +1,11 @@
+# Overlay: Redis-backed cache/event bus for multi-worker deployments.
+#   docker compose -f docker-compose.yml -f compose.redis.yml --profile redis up -d
+services:
+  app:
+    depends_on:
+      cache:
+        condition: service_started
+        required: false
+    environment:
+      STACKSPROUT_CACHE_BACKEND: redis
+      STACKSPROUT_REDIS_URL: redis://cache:6379/0

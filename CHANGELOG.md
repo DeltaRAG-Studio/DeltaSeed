@@ -1,0 +1,64 @@
+# Changelog
+
+All notable changes to **StackSprout** are documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+A release entry states what changed for an operator, and why it changed. Entries are
+grouped under `Added`, `Changed`, `Deprecated`, `Removed`, `Fixed`, `Security`.
+
+## [Unreleased]
+
+### Added
+
+- Pluggable feature registry (`stacksprout.features`) so optional product modules —
+  AI chat, enterprise SSO, billing — can be switched on without editing the router
+  table. Each entry declares its configuration flag, its router factory and whether it
+  is enabled by default, and `/api/v1/system/health` reports the effective set.
+
+## [0.1.0] - 2026-12-13
+
+First public extraction. The project starts from DeltaRAG Studio's account, tenancy and
+operations layers, with the retrieval stack removed.
+
+### Added
+
+- Multi-tenant accounts: email + password, Passkey (WebAuthn), OAuth account binding,
+  email verification, password reset codes, server-side sessions with a configurable TTL.
+- Workspaces with `admin` / `member` / `viewer` / `pending` roles, per-tenant role
+  overrides, workspace switching, invitation links and self-service join links.
+- Platform layer: first-administrator bootstrap (with a one-time bootstrap token for
+  network-bound hosts), administrator user management, access moderation with an appeal
+  path, and a signup/session policy API.
+- Scoped API keys (`ss_…`) hashed with SHA-256, per-workspace revocation, last-used
+  tracking, and scope-to-permission mapping that narrows a key below its creator.
+- Usage metering: events recorded per tenant, user, source and model, with a summary
+  endpoint aggregating by source, model, member and day. Token counts are estimated
+  locally when a provider does not report them; the `estimated` flag is preserved.
+- Content-addressed blob store (local disk or S3-compatible) with per-resource ACLs.
+- Storage abstraction with SQLite (default, WAL) and PostgreSQL backends, optional
+  per-tenant row-level security, and an optimistic-locking settings store.
+- React 19 + Vite + Tailwind 4 frontend: landing and sign-in, registration, legal pages,
+  overview, member directory, usage dashboard, workspace settings with API key
+  management, seven locales, light/dark themes, installable PWA shell.
+- Operations surface: health and infrastructure endpoints, demo-mode guards, an
+  in-memory rate limiter, SSRF guard for outbound HTTP, and structured logs.
+- Build and release pipeline: three-stage container build with dependency-layer caching,
+  a `development` target with hot reload, compose overlays for PostgreSQL, Redis and the
+  published image, nginx and systemd templates, tag-driven multi-arch image publishing,
+  and signed-off release artifacts with checksums.
+
+### Changed
+
+- Permissions are expressed in workspace terms (`workspace:read`, `workspace:write`,
+  `usage:read`, `chat:use`) instead of the retrieval-era `docs:*` / `collections:*`.
+- The frontend serves a SaaS shell: the knowledge-base, document, chat, benchmark and
+  editor surfaces were replaced by an overview and a workspace settings page.
+
+### Removed
+
+- The retrieval engine: document parsing, chunking, embeddings, vector search,
+  bi-temporal versioning, cross-references and ingestion jobs.
+- Connectors, MCP tooling, benchmarks, skills and the chat-with-documents experience.
+- Model catalog, provider key pools and pricing tables; usage is reported in tokens only.

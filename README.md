@@ -28,9 +28,26 @@ Landing and sign-in, multi-step registration, legal pages, overview, member
 directory, usage dashboard, workspace settings with API key management, seven UI
 locales, light/dark themes, installable PWA shell.
 
-**Optional AI module** — off by default (`STACKSPROUT_AI_ENABLED`). The configuration
-surface and usage metering are already in place; wire in your own chat service without
-touching the tenancy layer.
+## Optional modules
+
+Modules live behind a registry, not behind comments. `src/stacksprout/features/registry.py`
+declares each optional capability with its configuration flag and router factory; anything
+not enabled is never mounted, so the route genuinely returns 404.
+
+| Module | Flag | What it adds |
+| --- | --- | --- |
+| `ai` | `STACKSPROUT_AI_ENABLED=1` | Conversation storage, an OpenAI-compatible `/api/v1/chat/completions` (streaming and not), usage metering. Ships disabled. |
+
+Adding your own takes three steps — create `features/<name>/router.py`, add a config flag,
+register a `Feature` entry — and needs no change to the router table. See
+[CONTRIBUTING.md](CONTRIBUTING.md).
+
+```bash
+STACKSPROUT_AI_ENABLED=1 STACKSPROUT_LLM_BASE_URL=https://api.openai.com/v1 \
+STACKSPROUT_LLM_API_KEY=sk-... stacksprout-api
+curl -s localhost:8000/api/v1/system/health | python3 -m json.tool   # "features": ["ai"]
+```
+
 
 ## Quick start
 
@@ -55,6 +72,32 @@ docker compose up --build              # SQLite, single container
 docker compose --profile postgres up --build
 ```
 
+## Development
+
+```bash
+make install          # uv sync + pnpm install, both from lockfiles
+make dev              # API with reload + Vite dev server
+make smoke            # exactly what CI runs: ruff, pytest, typecheck, tests, build, compose
+make release-check    # assert the tree is ready to tag
+```
+
+- Backend: `ruff` (100 columns), `pytest`, async tests with one isolated SQLite database per test.
+- Frontend: `strict` TypeScript, `tsc --noEmit`, vitest.
+- Practice: business rules live in `service.py` / `auth.py`; routers only translate HTTP.
+  New persistence goes behind `StorageBackend` with implementations in both backends.
+- `pre-commit install` wires ruff and the frontend typecheck into your commits.
+
+Details and commit conventions: [CONTRIBUTING.md](CONTRIBUTING.md). Security posture and
+deployment hardening: [SECURITY.md](SECURITY.md).
+
+## Releases
+
+Versions follow SemVer; `CHANGELOG.md` follows Keep a Changelog. Pushing a `vX.Y.Z` tag
+runs verification, publishes a multi-arch image to GHCR, packages the wheel/sdist, the
+SPA bundle and a deployment bundle with `SHA256SUMS`, and opens a GitHub release whose
+body is extracted from the changelog. `release.yml` fails if the tag and the
+`pyproject.toml` version disagree.
+
 ## Configuration
 
 Every setting is an environment variable (`STACKSPROUT_*`) or a `stacksprout.yaml` file.
@@ -76,10 +119,14 @@ The full list lives in [`.env.example`](.env.example). The important ones:
 ## Layout
 
 ```
+.github/workflows/        ci.yml (lint/tests/build/smoke), release.yml (tag -> image + release)
+deploy/                    nginx reverse proxy, systemd units, deployment notes
+scripts/                   dev.sh (hot reload), smoke.sh (local CI)
 src/stacksprout/
   auth.py                 RBAC manager: users, sessions, workspaces, invitations, passkeys
   identity.py             identity provider configuration (OAuth, SMTP, SSO)
   service.py              application facade wired into every router
+  features/               optional modules + registry (see "Optional modules")
   config.py               settings models + environment overrides
   home_workspace.py       creates the workspace owned by a new account
   storage/                SQLite + PostgreSQL backends, CAS, event bus, tenant context

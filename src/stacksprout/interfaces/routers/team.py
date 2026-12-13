@@ -29,6 +29,16 @@ def create_router(svc: StackSproutService, access: RequestAccess) -> APIRouter:
     async def list_tenants(request: Request) -> list[dict[str, Any]]:
         status = await svc.rbac.get_status(access.extract_session_token(request))
         access._raise_user_block(status)
+        # Once accounts exist, the workspace list is member data: a signed-out caller
+        # must not learn workspace names. Before the first account, loopback keeps the
+        # zero-config setup flow working.
+        if status["initialized"] and not status.get("current_user"):
+            raise HTTPException(status_code=401, detail="Authentication required.")
+        if not status["initialized"] and not svc.cfg.server.is_loopback_bound():
+            raise HTTPException(
+                status_code=401,
+                detail="Authentication required. Register the first administrator account.",
+            )
         return list(status["tenants"])
 
     @router.post("/api/v1/tenants")

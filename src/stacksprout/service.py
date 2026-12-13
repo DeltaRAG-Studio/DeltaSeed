@@ -25,6 +25,7 @@ from stacksprout.engine.api_keys import (
 )
 from stacksprout.engine.demo_mode import DemoRateLimiter
 from stacksprout.engine.usage import UsageRecorder
+from stacksprout.features.registry import FEATURES
 from stacksprout.security import SecretBox
 from stacksprout.storage.adapters import InMemoryEventBus, RedisEventBus
 from stacksprout.storage.cas import LocalCAS, create_cas
@@ -116,6 +117,7 @@ class StackSproutService:
             "storage": self.cfg.storage.backend,
             "cache": self.cfg.storage.cache_backend,
             "ai_enabled": self.cfg.models.llm.enabled,
+            "features": [f.key for f in FEATURES if f.is_enabled(self.cfg)],
         }
 
     def infrastructure_status(self) -> list[dict[str, Any]]:

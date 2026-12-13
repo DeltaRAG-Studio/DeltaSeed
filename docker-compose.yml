@@ -1,46 +1,69 @@
+# Default single-container deployment: SQLite on a named volume, SPA served by the API.
+# Overlays: compose.postgres.yml, compose.ghcr.yml (prebuilt image), compose.dev.yml.
+
+x-healthcheck: &healthcheck
+  test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/api/v1/system/health').status==200 else 1)"]
+  interval: 30s
+  timeout: 5s
+  retries: 3
+  start_period: 15s
+
 services:
   app:
-    build: .
-    image: stacksprout:local
+    build:
+      context: .
+      target: runtime
+    image: ${STACKSPROUT_IMAGE:-stacksprout:local}
     restart: unless-stopped
     ports:
       - "${STACKSPROUT_PORT:-8000}:8000"
     environment:
       STACKSPROUT_HOST: 0.0.0.0
+      STACKSPROUT_PORT: 8000
       STACKSPROUT_STORAGE_BACKEND: ${STACKSPROUT_STORAGE_BACKEND:-sqlite}
-      STACKSPROUT_POSTGRES_DSN: ${STACKSPROUT_POSTGRES_DSN:-postgresql://stacksprout:stacksprout@db:5432/stacksprout}
+      STACKSPROUT_SQLITE_PATH: /data/stacksprout.db
+      STACKSPROUT_CAS_DIR: /data/blobs
+      STACKSPROUT_POSTGRES_DSN: ${STACKSPROUT_POSTGRES_DSN:-}
       STACKSPROUT_CACHE_BACKEND: ${STACKSPROUT_CACHE_BACKEND:-memory}
       STACKSPROUT_REDIS_URL: ${STACKSPROUT_REDIS_URL:-redis://cache:6379/0}
       STACKSPROUT_ALLOW_OPEN_SIGNUP: ${STACKSPROUT_ALLOW_OPEN_SIGNUP:-true}
+      STACKSPROUT_SESSION_TTL_HOURS: ${STACKSPROUT_SESSION_TTL_HOURS:-168}
+      STACKSPROUT_MASTER_KEY: ${STACKSPROUT_MASTER_KEY:-}
+      STACKSPROUT_ADMIN_TOKEN: ${STACKSPROUT_ADMIN_TOKEN:-}
+      STACKSPROUT_BOOTSTRAP_TOKEN: ${STACKSPROUT_BOOTSTRAP_TOKEN:-}
+      STACKSPROUT_DEMO_MODE: ${STACKSPROUT_DEMO_MODE:-false}
       STACKSPROUT_AI_ENABLED: ${STACKSPROUT_AI_ENABLED:-false}
       STACKSPROUT_LLM_API_KEY: ${STACKSPROUT_LLM_API_KEY:-}
-      STACKSPROUT_MASTER_KEY: ${STACKSPROUT_MASTER_KEY:-}
+      STACKSPROUT_COOKIE_SECURE: ${STACKSPROUT_COOKIE_SECURE:-}
     volumes:
       - stacksprout-data:/data
-    healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/api/v1/system/health').status==200 else 1)"]
-      interval: 30s
-      timeout: 5s
-      retries: 3
+    healthcheck: *healthcheck
 
-  # Optional: set STACKSPROUT_STORAGE_BACKEND=postgres to use it.
   db:
     image: postgres:17-alpine
     restart: unless-stopped
     profiles: ["postgres"]
     environment:
-      POSTGRES_USER: stacksprout
+      POSTGRES_USER: ${POSTGRES_USER:-stacksprout}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-stacksprout}
-      POSTGRES_DB: stacksprout
+      POSTGRES_DB: ${POSTGRES_DB:-stacksprout}
     volumes:
       - stacksprout-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-stacksprout}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
 
-  # Optional: set STACKSPROUT_CACHE_BACKEND=redis for multi-process streaming.
   cache:
     image: redis:7-alpine
     restart: unless-stopped
     profiles: ["redis"]
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - stacksprout-cache:/data
 
 volumes:
   stacksprout-data:
   stacksprout-db:
+  stacksprout-cache:

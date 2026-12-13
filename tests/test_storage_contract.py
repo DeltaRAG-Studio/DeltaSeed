@@ -67,7 +67,7 @@ async def test_conversation_store_is_tenant_scoped(tmp_path) -> None:
     await storage.init()
     try:
         await storage.create_conversation(
-            conversation_id="c1", collection_name="default", title="Hi",
+            conversation_id="c1", title="Hi",
             tenant_id="t1", owner_user_id="u1",
         )
         assert await storage.find_conversation_owner("c1") == "t1"

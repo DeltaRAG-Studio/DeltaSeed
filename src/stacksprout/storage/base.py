@@ -97,7 +97,6 @@ class StorageBackend(ABC):
         self,
         *,
         conversation_id: str,
-        collection_name: str,
         title: str,
         model: str = "",
         tenant_id: str = "default",
@@ -123,7 +122,6 @@ class StorageBackend(ABC):
         *,
         title: str | None = None,
         model: str | None = None,
-        collection_name: str | None = None,
     ) -> dict[str, Any] | None: ...
 
     @abstractmethod

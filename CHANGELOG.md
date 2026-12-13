@@ -12,6 +12,17 @@ grouped under `Added`, `Changed`, `Deprecated`, `Removed`, `Fixed`, `Security`.
 
 ### Added
 
+- AI module hardening: provider presets (`openai_compat`, `deepseek`, `ollama`, `vllm`,
+  `none`) resolve the base URL and default model, `GET /api/v1/chat/models` reports what
+  the configured provider exposes, and every upstream call passes an endpoint guard that
+  rejects cloud-metadata hosts, embedded credentials and — when
+  `STACKSPROUT_ALLOW_LOCAL_PROVIDER_URLS=false` — any host that does not resolve to a
+  public address. Upstream error bodies are truncated and mapped to stable messages
+  instead of being echoed to the browser.
+- `STACKSPROUT_ALLOW_LOCAL_PROVIDER_URLS` (default `true`, pinned to `false` in demo mode)
+  so a public deployment cannot be pointed at a model server on a private network.
+- Backend tests for the AI module: provider resolution, endpoint guard, conversation CRUD,
+  cross-workspace isolation and the streaming error frame.
 - Enterprise SSO module (`STACKSPROUT_SSO_ENABLED`): one OIDC relying party per
   workspace. Administrators enter an issuer, client id and secret, must complete a test
   sign-in before enabling, and can hand out a workspace sign-in link. First sign-in is
@@ -29,6 +40,13 @@ grouped under `Added`, `Changed`, `Deprecated`, `Removed`, `Fixed`, `Security`.
   AI chat, enterprise SSO, billing — can be switched on without editing the router
   table. Each entry declares its configuration flag, its router factory and whether it
   is enabled by default, and `/api/v1/system/health` reports the effective set.
+
+### Changed
+
+- Conversations no longer carry a `collection_name`: the field was a leftover from the
+  retrieval stack and is gone from the storage contract, both backends and the API.
+- `provider: none` now leaves the AI module unmounted even when `STACKSPROUT_AI_ENABLED`
+  is set, instead of mounting routes that could only fail.
 
 ## [0.1.0] - 2026-12-13
 
@@ -75,3 +93,4 @@ operations layers, with the retrieval stack removed.
   bi-temporal versioning, cross-references and ingestion jobs.
 - Connectors, MCP tooling, benchmarks, skills and the chat-with-documents experience.
 - Model catalog, provider key pools and pricing tables; usage is reported in tokens only.
+

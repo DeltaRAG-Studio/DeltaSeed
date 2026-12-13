@@ -432,7 +432,6 @@ class PostgresStorage(StorageBackend):
         self,
         *,
         conversation_id: str,
-        collection_name: str,
         title: str,
         model: str = "",
         tenant_id: str = "default",
@@ -447,7 +446,6 @@ class PostgresStorage(StorageBackend):
             )
         return {
             "conversation_id": conversation_id,
-            "collection_name": collection_name,
             "tenant_id": tenant_id,
             "owner_user_id": owner_user_id,
             "title": title or "New chat",
@@ -503,7 +501,6 @@ class PostgresStorage(StorageBackend):
         *,
         title: str | None = None,
         model: str | None = None,
-        collection_name: str | None = None,
     ) -> dict[str, Any] | None:
         sets, args = ["updated_at = %s"], [_now()]
         if title is not None:

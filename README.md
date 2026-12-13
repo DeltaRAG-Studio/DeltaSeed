@@ -135,6 +135,9 @@ The full list lives in [`.env.example`](.env.example). The important ones:
 | `STACKSPROUT_ADMIN_TOKEN` | — | Static token for platform endpoints |
 | `STACKSPROUT_MASTER_KEY` | auto-generated file | Encrypts stored provider secrets |
 | `STACKSPROUT_AI_ENABLED` | `false` | Turns on the optional AI module |
+| `STACKSPROUT_LLM_PROVIDER` | `openai_compat` | `openai_compat`, `deepseek`, `ollama`, `vllm` or `none` (module stays unmounted) |
+| `STACKSPROUT_LLM_BASE_URL` | provider preset | Overrides the preset endpoint |
+| `STACKSPROUT_ALLOW_LOCAL_PROVIDER_URLS` | `true` | Set to `false` to require a public model endpoint (pinned off in demo mode) |
 
 ## Layout
 

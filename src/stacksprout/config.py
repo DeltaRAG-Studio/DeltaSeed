@@ -242,6 +242,8 @@ def _apply_env_overrides(cfg: StackSproutConfig) -> StackSproutConfig:
         cfg.models.llm.model = v
     if v := os.getenv("STACKSPROUT_LLM_BASE_URL"):
         cfg.models.llm.base_url = v
+    if (v := os.getenv("STACKSPROUT_ALLOW_LOCAL_PROVIDER_URLS")) is not None and v.strip() != "":
+        cfg.server.allow_local_provider_urls = _env_truthy(v)
 
     if (v := os.getenv("STACKSPROUT_DEMO_MODE")) is not None and v.strip() != "":
         cfg.demo.enabled = _env_truthy(v)

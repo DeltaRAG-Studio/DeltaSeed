@@ -12,7 +12,8 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
 from stacksprout.engine.usage import estimate_many
-from stacksprout.features.ai.client import LLMError, complete, stream
+from stacksprout.features.ai.client import LLMError, complete, list_models, stream
+from stacksprout.features.ai.providers import resolved_model
 from stacksprout.interfaces.deps import RequestAccess
 from stacksprout.service import StackSproutService
 
@@ -34,6 +35,23 @@ class ConversationRequest(BaseModel):
 
 def create_router(svc: StackSproutService, access: RequestAccess) -> APIRouter:
     router = APIRouter(prefix="/api/v1/chat", tags=["ai"])
+    # One switch for the whole module: demo mode pins this off so a public deployment
+    # cannot be used to reach a model server on the operator's private network.
+    allow_local = svc.cfg.server.allow_local_provider_urls
+
+    @router.get("/models")
+    async def models(request: Request) -> dict[str, Any]:
+        await access.authorize_programmatic(request, scope="chat:use")
+        cfg = svc.cfg.models.llm
+        try:
+            available = await list_models(cfg, allow_local=allow_local)
+        except LLMError as exc:
+            raise HTTPException(status_code=502, detail=str(exc)) from exc
+        return {
+            "provider": cfg.provider,
+            "default_model": resolved_model(cfg),
+            "configured": sorted({*cfg.extra_models, *available}),
+        }
 
     @router.get("/conversations")
     async def list_conversations(request: Request) -> list[dict[str, Any]]:
@@ -46,8 +64,8 @@ def create_router(svc: StackSproutService, access: RequestAccess) -> APIRouter:
         user = ctx.get("user") or {}
         return await svc.storage.create_conversation(
             conversation_id=f"cv_{uuid.uuid4().hex[:16]}",
-            collection_name="default",
             title=body.title,
+            model=resolved_model(svc.cfg.models.llm),
             tenant_id=ctx["tenant_id"],
             owner_user_id=user.get("user_id", ""),
         )
@@ -75,7 +93,6 @@ def create_router(svc: StackSproutService, access: RequestAccess) -> APIRouter:
         ctx = await access.authorize_programmatic(request, scope="chat:use")
         cfg = svc.cfg.models.llm
         tenant_id = ctx["tenant_id"]
-        user = ctx.get("user") or {}
         messages = [message.model_dump() for message in body.messages]
 
         conversation_id = body.conversation_id
@@ -90,17 +107,17 @@ def create_router(svc: StackSproutService, access: RequestAccess) -> APIRouter:
 
         if body.stream:
             return StreamingResponse(
-                _stream_reply(svc, tenant_id, conversation_id, messages),
+                _stream_reply(svc, tenant_id, conversation_id, messages, allow_local=allow_local),
                 media_type="text/event-stream",
                 headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
             )
 
         try:
-            result = await complete(cfg, messages)
+            result = await complete(cfg, messages, allow_local=allow_local)
         except LLMError as exc:
             raise HTTPException(status_code=502, detail=str(exc)) from exc
 
-        await _persist(svc, tenant_id, user, conversation_id, messages[-1], result["content"])
+        await _persist(svc, conversation_id, messages[-1], result["content"])
         prompt_tokens = result["prompt_tokens"] or estimate_many([m["content"] for m in messages])
         output_tokens = result["output_tokens"] or len(result["content"]) // 4
         await svc.usage.record(
@@ -125,11 +142,13 @@ def create_router(svc: StackSproutService, access: RequestAccess) -> APIRouter:
         tenant_id: str,
         conversation_id: str | None,
         messages: list[dict[str, Any]],
+        *,
+        allow_local: bool,
     ) -> AsyncIterator[bytes]:
         chunks: list[str] = []
         usage = {"prompt_tokens": 0, "output_tokens": 0}
         try:
-            async for frame in stream(svc.cfg.models.llm, messages):
+            async for frame in stream(svc.cfg.models.llm, messages, allow_local=allow_local):
                 if "usage" in frame:
                     usage = frame["usage"]
                     continue
@@ -141,14 +160,14 @@ def create_router(svc: StackSproutService, access: RequestAccess) -> APIRouter:
         finally:
             text = "".join(chunks)
             if text:
-                await _persist(svc, tenant_id, {}, conversation_id, messages[-1], text)
+                await _persist(svc, conversation_id, messages[-1], text)
             prompt_tokens = usage["prompt_tokens"] or estimate_many([m["content"] for m in messages])
             output_tokens = usage["output_tokens"] or len(text) // 4
             if prompt_tokens or output_tokens:
                 await svc.usage.record(
                     source="chat.stream",
                     provider=svc.cfg.models.llm.provider,
-                    model=svc.cfg.models.llm.model,
+                    model=resolved_model(svc.cfg.models.llm),
                     operation="chat",
                     tenant_id=tenant_id,
                     prompt_tokens=prompt_tokens,
@@ -163,8 +182,6 @@ def create_router(svc: StackSproutService, access: RequestAccess) -> APIRouter:
 
 async def _persist(
     svc: StackSproutService,
-    tenant_id: str,
-    user: dict[str, Any],
     conversation_id: str | None,
     user_message: dict[str, Any],
     reply: str,

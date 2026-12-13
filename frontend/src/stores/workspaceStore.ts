@@ -1,0 +1,193 @@
+import { create } from "zustand";
+
+export type ThemePreference = "system" | "light" | "dark";
+export type LocalePreference = "system" | "zh" | "zh-TW" | "en" | "de" | "fr" | "es" | "ja";
+
+const VALID_LOCALE_PREFS: ReadonlySet<string> = new Set([
+  "system",
+  "zh",
+  "zh-TW",
+  "en",
+  "de",
+  "fr",
+  "es",
+  "ja",
+]);
+
+function readBool(key: string, fallback: boolean): boolean {
+  try {
+    const raw = localStorage.getItem(key);
+    if (raw === "true") return true;
+    if (raw === "false") return false;
+  } catch {
+    // ignore storage errors
+  }
+  return fallback;
+}
+
+function writeBool(key: string, val: boolean) {
+  try {
+    localStorage.setItem(key, String(val));
+  } catch {
+    // ignore storage errors
+  }
+}
+
+function getInitialTheme(): ThemePreference {
+  try {
+    const saved = localStorage.getItem("stacksprout-theme");
+    if (saved === "light" || saved === "dark" || saved === "system") return saved;
+  } catch {
+    // ignore storage errors
+  }
+  return "system";
+}
+
+function getInitialLocale(): LocalePreference {
+  try {
+    const saved = localStorage.getItem("stacksprout-locale");
+    if (saved && VALID_LOCALE_PREFS.has(saved)) return saved as LocalePreference;
+  } catch {
+    // ignore storage errors
+  }
+  return "system";
+}
+
+function getInitialCollection(): string {
+  try {
+    const saved = localStorage.getItem("stacksprout-active-collection");
+    if (saved && saved.trim()) return saved;
+  } catch {
+    // ignore
+  }
+  return "default";
+}
+
+export function applyThemeToDom(pref: ThemePreference) {
+  const dark =
+    pref === "dark" ||
+    (pref === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+  document.documentElement.classList.toggle("dark", dark);
+  const themeMeta = document.getElementById("stacksprout-theme-color");
+  if (themeMeta) {
+    themeMeta.setAttribute("content", dark ? "#0d0e11" : "#f8fafd");
+  }
+}
+
+interface WorkspaceState {
+  activeCollection: string;
+  setActiveCollection: (name: string) => void;
+
+  theme: ThemePreference;
+  setTheme: (theme: ThemePreference) => void;
+
+  locale: LocalePreference;
+  setLocale: (locale: LocalePreference) => void;
+
+  sidebarCollapsed: boolean;
+  toggleSidebar: () => void;
+
+  chatHistoryOpen: boolean;
+  setChatHistoryOpen: (open: boolean) => void;
+
+  navChatListOpen: boolean;
+  setNavChatListOpen: (open: boolean) => void;
+
+  chatJumpRailOpen: boolean;
+  setChatJumpRailOpen: (open: boolean) => void;
+
+  commandOpen: boolean;
+  setCommandOpen: (open: boolean) => void;
+
+  uploadOpen: boolean;
+  uploadPresetExternalId: string | null;
+  uploadPresetTitle: string | null;
+  openUploadModal: (externalId?: string | null, title?: string | null) => void;
+  closeUploadModal: () => void;
+
+  tourOpen: boolean;
+  openTour: () => void;
+  closeTour: () => void;
+}
+
+export const useWorkspaceStore = create<WorkspaceState>((set) => ({
+  activeCollection: getInitialCollection(),
+  setActiveCollection: (name) => {
+    try {
+      localStorage.setItem("stacksprout-active-collection", name);
+    } catch {
+      // ignore
+    }
+    set({ activeCollection: name });
+  },
+
+  theme: getInitialTheme(),
+  setTheme: (theme) => {
+    try {
+      localStorage.setItem("stacksprout-theme", theme);
+    } catch {
+      // ignore
+    }
+    applyThemeToDom(theme);
+    set({ theme });
+  },
+
+  locale: getInitialLocale(),
+  setLocale: (locale) => {
+    try {
+      localStorage.setItem("stacksprout-locale", locale);
+    } catch {
+      // ignore
+    }
+    set({ locale });
+  },
+
+  sidebarCollapsed: readBool("stacksprout-sidebar-collapsed", false),
+  toggleSidebar: () =>
+    set((s) => {
+      const next = !s.sidebarCollapsed;
+      writeBool("stacksprout-sidebar-collapsed", next);
+      return { sidebarCollapsed: next };
+    }),
+
+  chatHistoryOpen: readBool("stacksprout-chat-history-open", true),
+  setChatHistoryOpen: (open) => {
+    writeBool("stacksprout-chat-history-open", open);
+    set({ chatHistoryOpen: open });
+  },
+
+  navChatListOpen: readBool("stacksprout-nav-chat-list-open", true),
+  setNavChatListOpen: (open) => {
+    writeBool("stacksprout-nav-chat-list-open", open);
+    set({ navChatListOpen: open });
+  },
+
+  chatJumpRailOpen: readBool("stacksprout-chat-jump-open", false),
+  setChatJumpRailOpen: (open) => {
+    writeBool("stacksprout-chat-jump-open", open);
+    set({ chatJumpRailOpen: open });
+  },
+
+  commandOpen: false,
+  setCommandOpen: (open) => set({ commandOpen: open }),
+
+  uploadOpen: false,
+  uploadPresetExternalId: null,
+  uploadPresetTitle: null,
+  openUploadModal: (externalId = null, title = null) =>
+    set({
+      uploadOpen: true,
+      uploadPresetExternalId: externalId,
+      uploadPresetTitle: title,
+    }),
+  closeUploadModal: () =>
+    set({
+      uploadOpen: false,
+      uploadPresetExternalId: null,
+      uploadPresetTitle: null,
+    }),
+
+  tourOpen: false,
+  openTour: () => set({ tourOpen: true }),
+  closeTour: () => set({ tourOpen: false }),
+}));

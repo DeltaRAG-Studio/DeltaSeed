@@ -1,0 +1,73 @@
+# StackSprout
+
+从 [DeltaRAG Studio](https://github.com/DeltaRAG-Studio/DeltaRAG) 抽出的多租户 SaaS 模板。
+留下了一个产品真正要活下来所需的全部骨架——账号、工作区、角色、邀请、API 密钥、用量计量、
+部署——把与检索增强（RAG）绑定的部分全部去掉。
+
+用它当你下一个 SaaS 的第一次提交，而不是再一次重写登录和租户体系。
+
+## 包含什么
+
+**后端（FastAPI）**：邮箱密码 + Passkey（WebAuthn）+ OAuth 绑定、邮箱验证、会话 Cookie；
+工作区与成员角色（admin/member/viewer/pending）、邀请链接、加入链接；
+首个管理员引导、管理台用户管理、注册与会话策略、管理员令牌；
+带作用域的 `ss_…` API 密钥（只落 SHA-256 摘要）；按租户/用户/来源/模型记录的用量事件；
+内容寻址文件存储（本地磁盘或 S3 兼容）+ 按资源授权；
+SQLite 默认、PostgreSQL 可选（含行级安全）；健康检查、演示模式守卫、限流与 SSRF 防护。
+
+**前端（React 19 + Vite + Tailwind 4）**：落地页与登录、注册、法律页、概览、成员目录、
+用量看板、工作区设置（含 API 密钥管理）、7 种界面语言、明暗主题、可安装 PWA 外壳。
+
+**可选 AI 模块**：默认关闭（`STACKSPROUT_AI_ENABLED`）。配置入口与用量计量已就位，
+接自己的对话服务时不需要动租户层。
+
+## 快速开始
+
+```bash
+python -m venv .venv && source .venv/bin/activate
+pip install -e .
+stacksprout-api            # http://127.0.0.1:8000
+
+cd frontend && pnpm install && pnpm dev   # 可选：前端热更新
+```
+
+空库首次注册的账号即平台管理员，因此在第一个账号存在之前请只绑定回环地址。
+
+```bash
+cp .env.example .env
+docker compose up --build                 # SQLite，单容器
+docker compose --profile postgres up --build
+```
+
+## 配置
+
+全部通过 `STACKSPROUT_*` 环境变量或 `stacksprout.yaml` 配置，完整清单见 [`.env.example`](.env.example)。
+关键项：`STACKSPROUT_STORAGE_BACKEND`、`STACKSPROUT_POSTGRES_DSN`、`STACKSPROUT_POSTGRES_RLS_ENABLED`、
+`STACKSPROUT_CACHE_BACKEND`、`STACKSPROUT_ALLOW_OPEN_SIGNUP`、`STACKSPROUT_SESSION_TTL_HOURS`、
+`STACKSPROUT_BOOTSTRAP_TOKEN`、`STACKSPROUT_ADMIN_TOKEN`、`STACKSPROUT_MASTER_KEY`、`STACKSPROUT_AI_ENABLED`。
+
+## 目录
+
+```
+src/stacksprout/        auth.py（RBAC）、identity.py、service.py、config.py、home_workspace.py
+  storage/              SQLite/PostgreSQL 后端、CAS、事件总线、租户上下文
+  interfaces/           api.py、deps.py、routers/（auth/team/api_keys/usage/settings/system/blobs）
+frontend/src/           App.tsx、components/layout、pages（landing/overview/people/usage/settings）、stores
+```
+
+## 安全提示
+
+- 空库的第一个账号成为平台管理员；非回环绑定必须配置 `STACKSPROUT_BOOTSTRAP_TOKEN`。
+- 密码使用 `cryptography` 的 PBKDF2；会话为服务端不透明令牌。
+- API 密钥只显示一次，库里只存 SHA-256 摘要。
+- 生产环境务必设置 `STACKSPROUT_MASTER_KEY`，否则密钥文件生成在数据库旁，必须一并备份。
+- `STACKSPROUT_DEMO_MODE=1` 会拦截写操作，适合公开预览实例。
+
+## 刻意没有带过来
+
+文档解析、切片、向量化、向量检索、双时态版本、MCP 连接器、基准测试，以及"和文档对话"的体验。
+那是 DeltaRAG 存在的理由，但不是任何 SaaS 第一天都需要的东西。
+
+## 许可
+
+Apache-2.0，与上游一致。见 [LICENSE](LICENSE)。

@@ -20,8 +20,11 @@ SQLite 默认、PostgreSQL 可选（含行级安全）；健康检查、演示�
 
 **可选模块**：靠注册表控制，而不是靠注释说明。`src/stacksprout/features/registry.py`
 声明每个可选能力的配置开关与路由工厂；未启用的模块根本不会挂载，路由是真的 404。
-内置三个模块，默认都关闭：
+内置四个模块，只有 `identity` 默认开启：
 
+- `identity`（默认开启，`STACKSPROUT_IDENTITY_ENABLED=0` 可整体关闭）：邮箱与密码之外的
+  登录能力——邮箱验证、密码重置、OAuth 提供方（GitHub、Google、自定义 OIDC）、Passkey，
+  以及 OAuth 新账号的条款门禁。每一项各自降级：SMTP 未允许时密码重置直接 404。
 - `sso`（`STACKSPROUT_SSO_ENABLED=1`）：企业单点登录。每个工作区一个 OIDC 提供方，
   管理员配置后必须先试登录才能启用；首次登录需绑定邀请，之后可显式绑定已有账号；
   企业会话只在该工作区内有效，配置版本一变即失效，且无法进入平台管理。

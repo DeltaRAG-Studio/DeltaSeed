@@ -65,11 +65,6 @@ class JoinLinkRedeemRequest(BaseModel):
     token: str = Field(min_length=16, max_length=256)
 
 
-class CollectionAccessRequest(BaseModel):
-    mode: str = "inherit"
-    grants: dict[str, str] = Field(default_factory=dict)
-
-
 class IdentityConfigUpdate(BaseModel):
     public_base_url: str | None = None
     oauth: dict[str, Any] = Field(default_factory=dict)

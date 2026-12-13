@@ -36,6 +36,7 @@ not enabled is never mounted, so the route genuinely returns 404.
 
 | Module | Flag | What it adds |
 | --- | --- | --- |
+| `identity` | on by default, `STACKSPROUT_IDENTITY_ENABLED=0` to remove | Sign-in extras beyond email and password: email verification, password reset, OAuth providers (GitHub, Google, custom OIDC), passkeys, and the terms gate for accounts an OAuth provider created. Each part degrades on its own — password reset answers 404 until SMTP allows it. |
 | `sso` | `STACKSPROUT_SSO_ENABLED=1` | Enterprise SSO: one OIDC provider per workspace, administrator configuration with test-before-enable, invitation-bound first sign-in, explicit account linking, and a session scoped to that workspace. | 
 | `ai` | `STACKSPROUT_AI_ENABLED=1` | Conversation storage, an OpenAI-compatible `/api/v1/chat/completions` (streaming and not), usage metering. Ships disabled. |
 | `billing` | `STACKSPROUT_BILLING_ENABLED=1` | Stripe Checkout and the hosted Billing Portal per workspace, with a signed webhook as the only writer of a paid plan. Needs both Stripe keys. |
@@ -162,6 +163,7 @@ The full list lives in [`.env.example`](.env.example). The important ones:
 | `STACKSPROUT_BOOTSTRAP_TOKEN` | — | One-time token to create the first admin on a public host |
 | `STACKSPROUT_ADMIN_TOKEN` | — | Static token for platform endpoints |
 | `STACKSPROUT_MASTER_KEY` | auto-generated file | Encrypts stored provider secrets |
+| `STACKSPROUT_IDENTITY_ENABLED` | `true` | Sign-in extras (verification, reset, OAuth, passkeys); `false` removes the routes |
 | `STACKSPROUT_AI_ENABLED` | `false` | Turns on the optional AI module |
 | `STACKSPROUT_LLM_PROVIDER` | `openai_compat` | `openai_compat`, `deepseek`, `ollama`, `vllm` or `none` (module stays unmounted) |
 | `STACKSPROUT_LLM_BASE_URL` | provider preset | Overrides the preset endpoint |

@@ -9,6 +9,7 @@ fresh clone instead of failing at the first send.
 from __future__ import annotations
 
 import logging
+from typing import Any
 from urllib.parse import quote
 
 from fastapi import Request
@@ -47,3 +48,28 @@ async def maybe_send_invite(
         logger.warning("Invitation email to %s failed: %s", email, exc)
         return invite_url, False
     return invite_url, True
+
+
+async def maybe_send_verification(
+    svc: StackSproutService, request: Request, user: dict[str, Any]
+) -> str | None:
+    """Mail a verification link when the deployment requires one.
+
+    Returns the raw token so a caller can surface the link itself when no mail was
+    sent; returns ``None`` when the account needs no verification.
+    """
+    if user.get("email_verified", True):
+        return None
+    config = await load_identity(svc.storage)
+    if not (config["smtp"]["enabled"] and config["smtp"]["require_verification"]):
+        return None
+    raw = await svc.rbac.issue_email_verification(user["user_id"])
+    base = await resolve_public_origin(svc, request)
+    if not base:
+        raise RuntimeError("Set STACKSPROUT_PUBLIC_BASE_URL so the verification link is absolute.")
+    subject, text, html = mail_templates.render_verification_email(
+        username=user.get("username") or "there",
+        verify_url=f"{base}/login?verify={quote(raw)}",
+    )
+    await send_email(config, to=user["email"], subject=subject, text=text, html=html)
+    return raw

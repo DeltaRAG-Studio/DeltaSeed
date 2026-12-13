@@ -80,6 +80,18 @@ class LLMModelConfig(BaseModel):
         return (self.api_key or os.getenv(self.api_key_env, "")).strip()
 
 
+class IdentityConfig(BaseModel):
+    """Sign-in extras beyond email and password.
+
+    Email verification, password reset, OAuth providers and passkeys. Every route
+    degrades on its own — password reset answers 404 until SMTP allows it, an OAuth
+    provider is only offered once it is configured — so the module is on by default
+    and an operator can drop the whole surface with ``STACKSPROUT_IDENTITY_ENABLED=0``.
+    """
+
+    enabled: bool = True
+
+
 class SsoConfig(BaseModel):
     """Enterprise SSO (OIDC). Off per deployment, configured per workspace.
 
@@ -217,6 +229,7 @@ class StackSproutConfig(BaseModel):
     server: ServerConfig = Field(default_factory=ServerConfig)
     auth: AuthConfig = Field(default_factory=AuthConfig)
     sso: SsoConfig = Field(default_factory=SsoConfig)
+    identity: IdentityConfig = Field(default_factory=IdentityConfig)
     billing: BillingConfig = Field(default_factory=BillingConfig)
     demo: DemoConfig = Field(default_factory=DemoConfig)
 
@@ -287,6 +300,10 @@ def _apply_env_overrides(cfg: StackSproutConfig) -> StackSproutConfig:
         cfg.sso.required_plan = v.strip()
     if v := os.getenv("STACKSPROUT_PUBLIC_BASE_URL"):
         cfg.sso.public_base_url = v.strip().rstrip("/")
+
+    # Sign-in extras (email verification, password reset, OAuth, passkeys).
+    if (v := os.getenv("STACKSPROUT_IDENTITY_ENABLED")) is not None and v.strip() != "":
+        cfg.identity.enabled = _env_truthy(v)
 
     # Optional AI module.
     if (v := os.getenv("STACKSPROUT_AI_ENABLED")) is not None and v.strip() != "":

@@ -64,7 +64,7 @@ def create_router(
         return bool(config["smtp"]["enabled"] and config["smtp"]["require_verification"])
 
     async def unverified_signup(request: Request, user: dict[str, Any]) -> dict[str, Any]:
-        from stacksprout.interfaces.routers.identity import maybe_send_verification
+        from stacksprout.interfaces.notifications import maybe_send_verification
 
         try:
             await maybe_send_verification(svc, request, user)
@@ -136,6 +136,16 @@ def create_router(
                     status_code=401,
                     detail="A valid X-StackSprout-Bootstrap-Token header is required.",
                 )
+        requires_verification = await registration_requires_verification()
+        if requires_verification and not svc.cfg.identity.enabled:
+            # The account would be created unverified with no endpoint able to verify it.
+            raise HTTPException(
+                status_code=503,
+                detail=(
+                    "Email verification is configured but the identity module is disabled. "
+                    "Set STACKSPROUT_IDENTITY_ENABLED=1 or turn verification off."
+                ),
+            )
         try:
             user, token = await svc.rbac.register(
                 email=req.email,
@@ -143,7 +153,7 @@ def create_router(
                 password=req.password,
                 tenant_name=req.tenant_name,
                 email_verified=False,
-                allow_unverified_login=not await registration_requires_verification(),
+                allow_unverified_login=not requires_verification,
                 invite_token=req.invite_token,
                 join_token=req.join_token,
                 terms_version=req.terms_version if req.accept_terms else "",

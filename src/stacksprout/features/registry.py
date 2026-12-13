@@ -24,6 +24,9 @@ if TYPE_CHECKING:
     from stacksprout.service import StackSproutService
 
 RouterFactory = Callable[["StackSproutService", "RequestAccess"], APIRouter]
+MiddlewareFactory = Callable[
+    ["StackSproutService", "RequestAccess"], tuple[type, dict[str, Any]]
+]
 
 
 @dataclass(frozen=True)
@@ -35,9 +38,14 @@ class Feature:
     enabled: Callable[[StackSproutConfig], bool]
     default_enabled: bool = False
     tags: tuple[str, ...] = field(default_factory=tuple)
+    middleware_factory: MiddlewareFactory | None = None
 
     def is_enabled(self, cfg: StackSproutConfig) -> bool:
         return bool(self.enabled(cfg))
+
+
+def _identity_enabled(cfg: StackSproutConfig) -> bool:
+    return cfg.identity.enabled
 
 
 def _ai_enabled(cfg: StackSproutConfig) -> bool:
@@ -72,7 +80,31 @@ def _load_factory(module: str, attr: str = "create_router") -> RouterFactory:
     return factory
 
 
+def _load_middleware(module: str, attr: str) -> MiddlewareFactory:
+    def factory(svc: StackSproutService, access: RequestAccess) -> tuple[type, dict[str, Any]]:
+        from importlib import import_module
+
+        module_obj = import_module(module)
+        return getattr(module_obj, attr)(svc, access)
+
+    return factory
+
+
 FEATURES: tuple[Feature, ...] = (
+    Feature(
+        key="identity",
+        title="Sign-in extras",
+        description=(
+            "Email verification, password reset, OAuth providers and passkeys, plus the "
+            "terms gate for accounts an OAuth provider created. On by default; turn the "
+            "whole surface off with STACKSPROUT_IDENTITY_ENABLED=0."
+        ),
+        router_factory=_load_factory("stacksprout.features.identity"),
+        enabled=_identity_enabled,
+        default_enabled=True,
+        tags=("auth",),
+        middleware_factory=_load_middleware("stacksprout.features.identity", "terms_middleware"),
+    ),
     Feature(
         key="sso",
         title="Enterprise SSO",
@@ -126,6 +158,9 @@ def mount_features(
         if not feature.is_enabled(svc.cfg):
             continue
         app.include_router(feature.router_factory(svc, access))
+        if feature.middleware_factory is not None:
+            middleware, options = feature.middleware_factory(svc, access)
+            app.add_middleware(middleware, **options)
         mounted.append(feature.key)
     return tuple(mounted)
 

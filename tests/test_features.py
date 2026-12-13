@@ -29,7 +29,8 @@ async def _client(cfg: StackSproutConfig):
 async def test_registry_declares_ai_but_keeps_it_off_by_default(tmp_path: Path) -> None:
     keys = [feature.key for feature in FEATURES]
     assert "ai" in keys
-    assert all(feature.default_enabled is False for feature in FEATURES)
+    # Identity is sign-in plumbing and ships on; every product module is opt-in.
+    assert {feature.key for feature in FEATURES if feature.default_enabled} == {"identity"}
 
     described = describe_features(_config(tmp_path, ai=False))
     ai = next(item for item in described if item["key"] == "ai")
@@ -53,7 +54,7 @@ async def test_ai_routes_exist_only_when_enabled(tmp_path: Path, ai_enabled: boo
             else:
                 assert res.status_code == 404
                 health = await client.get("/api/v1/system/health")
-                assert health.json()["features"] == []
+                assert "ai" not in health.json()["features"]
 
 
 async def test_enabled_ai_requires_a_signed_in_actor(client: httpx.AsyncClient, config) -> None:

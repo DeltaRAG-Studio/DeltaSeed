@@ -12,6 +12,21 @@ grouped under `Added`, `Changed`, `Deprecated`, `Removed`, `Fixed`, `Security`.
 
 ### Added
 
+- Identity module (`STACKSPROUT_IDENTITY_ENABLED`, on by default): the sign-in extras the
+  template's own screen already offered but no route served — email verification,
+  password reset, OAuth providers (GitHub, Google, custom OIDC), passkeys, and the terms
+  gate for accounts an OAuth provider created. The service layer had survived the
+  extraction; only the router was missing, so the sign-in screen was calling endpoints
+  that answered 404. Each part still degrades on its own: password reset answers 404
+  until SMTP allows it, and an OAuth provider is only offered once it is configured.
+- The feature registry can install module middleware, so a module owns its whole surface
+  instead of asking the application to know about it.
+- Backend tests for the identity module: what `/api/v1/auth/providers` reports, the
+  administrator-only configuration, password reset staying unavailable without SMTP, the
+  verification link signing an account in, registration failing closed when verification
+  is configured but the module is off, the passkey register/login round trip (ES256 and
+  RS256, loopback and a public origin), malformed passkey payloads, and the terms gate.
+
 - AI module hardening: provider presets (`openai_compat`, `deepseek`, `ollama`, `vllm`,
   `none`) resolve the base URL and default model, `GET /api/v1/chat/models` reports what
   the configured provider exposes, and every upstream call passes an endpoint guard that
@@ -101,6 +116,11 @@ grouped under `Added`, `Changed`, `Deprecated`, `Removed`, `Fixed`, `Security`.
 - `stores/workspaceStore.ts` keeps theme and locale only. Sidebar, chat-history, upload and
   tour state were unused leftovers from the retrieval stack; the shell persists its own
   collapse preference.
+- Registration no longer imports a router that does not exist. An account created while
+  SMTP verification was required raised an `ImportError` instead of sending the
+  verification mail; the mailer now lives in `interfaces/notifications.py`, and
+  registration answers 503 when verification is configured but the identity module is off,
+  rather than creating an account nothing could verify.
 
 ### Removed
 

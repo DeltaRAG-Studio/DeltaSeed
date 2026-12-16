@@ -85,7 +85,7 @@ jobs:
           context: .
           target: runtime
           load: true
-          tags: stacksprout:ci
+          tags: deltaseed:ci
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
@@ -93,12 +93,12 @@ jobs:
         run: |
           set -euo pipefail
           # A network-bound container must not hand the first account to whoever
-          # reaches the port first: STACKSPROUT_BOOTSTRAP_TOKEN is the documented
+          # reaches the port first: DELTASEED_BOOTSTRAP_TOKEN is the documented
           # gate for creating the initial administrator.
-          docker run -d --name ss -p 18080:8000 \
-            -e STACKSPROUT_ALLOW_OPEN_SIGNUP=true \
-            -e STACKSPROUT_BOOTSTRAP_TOKEN=ci-bootstrap-token \
-            stacksprout:ci
+          docker run -d --name deltaseed -p 18080:8000 \
+            -e DELTASEED_ALLOW_OPEN_SIGNUP=true \
+            -e DELTASEED_BOOTSTRAP_TOKEN=ci-bootstrap-token \
+            deltaseed:ci
 
           ready=0
           for _ in $(seq 1 40); do
@@ -108,7 +108,7 @@ jobs:
             fi
             sleep 2
           done
-          test "$ready" = "1" || { echo "container never became healthy"; docker logs ss; exit 1; }
+          test "$ready" = "1" || { echo "container never became healthy"; docker logs deltaseed; exit 1; }
 
           # Identity is sign-in plumbing and ships on; every product module stays off.
           curl -fsS http://127.0.0.1:18080/api/v1/system/health \
@@ -131,7 +131,7 @@ jobs:
 
           curl -fsS -c /tmp/cookies -X POST http://127.0.0.1:18080/api/v1/auth/register \
             -H 'Content-Type: application/json' \
-            -H 'X-StackSprout-Bootstrap-Token: ci-bootstrap-token' \
+            -H 'X-DeltaSeed-Bootstrap-Token: ci-bootstrap-token' \
             -d '{"email":"ci@example.com","username":"ci","password":"secret123","accept_terms":true,"terms_version":"v1"}' \
             | python3 -c 'import json,sys; u=json.load(sys.stdin)["user"]; assert u["role"]=="admin"'
 
@@ -140,4 +140,4 @@ jobs:
 
       - name: Container logs on failure
         if: failure()
-        run: docker logs --tail 100 ss || true
+        run: docker logs --tail 100 deltaseed || true

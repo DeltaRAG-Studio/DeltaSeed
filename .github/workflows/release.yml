@@ -118,7 +118,7 @@ jobs:
         run: |
           pnpm --dir frontend install --frozen-lockfile
           pnpm --dir frontend build
-          tar -czf "dist/stacksprout-web-${{ steps.meta.outputs.tag }}.tar.gz" -C frontend dist
+          tar -czf "dist/deltaseed-web-${{ steps.meta.outputs.tag }}.tar.gz" -C frontend dist
 
       - name: Package the deployment bundle
         env:
@@ -128,9 +128,9 @@ jobs:
           cp docker-compose.yml compose.postgres.yml compose.ghcr.yml "$bundle"
           cp .env.example "$bundle"
           cp -r deploy "$bundle"
-          printf 'STACKSPROUT_IMAGE=ghcr.io/%s:%s\nSTACKSPROUT_STORAGE_BACKEND=postgres\nCOMPOSE_PROFILES=postgres\n' \
+          printf 'DELTASEED_IMAGE=ghcr.io/%s:%s\nDELTASEED_STORAGE_BACKEND=postgres\nCOMPOSE_PROFILES=postgres\n' \
             "${GITHUB_REPOSITORY,,}" "$RELEASE_TAG" > "$bundle/.env"
-          tar -czf "dist/stacksprout-deploy-$RELEASE_TAG.tar.gz" -C "$bundle" .
+          tar -czf "dist/deltaseed-deploy-$RELEASE_TAG.tar.gz" -C "$bundle" .
 
       - name: Checksums
         run: |
@@ -175,7 +175,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.meta.outputs.tag }}
-          name: "StackSprout ${{ steps.meta.outputs.tag }}"
+          name: "DeltaSeed ${{ steps.meta.outputs.tag }}"
           body_path: release_notes.md
           generate_release_notes: true
           draft: false

@@ -1,38 +1,46 @@
-# StackSprout
+<p align="center">
+  <img src="frontend/public/deltaseed-logo.png" alt="DeltaSeed logo" width="128" height="128" />
+</p>
 
-从 [DeltaRAG Studio](https://github.com/DeltaRAG-Studio/DeltaRAG) 抽出的多租户 SaaS 模板。
-留下了一个产品真正要活下来所需的全部骨架——账号、工作区、角色、邀请、API 密钥、用量计量、
-部署——把与检索增强（RAG）绑定的部分全部去掉。
+# DeltaSeed
 
-用它当你下一个 SaaS 的第一次提交，而不是再一次重写登录和租户体系。
+面向Agent的全栈SAAS平台低代码框架。
+
+DeltaSeed 内置生产级 SaaS 所需的完整底座——账号、工作区、角色、邀请、API 密钥、用量计量、
+内容寻址文件存储与部署方案开箱即用，让 Agent 和团队无需重复实现登录与租户体系，直接组装、
+扩展并上线自己的产品。
+
+用它当你下一个 SaaS 的第一次提交，而不是从空仓库开始。
+
+由 [DeltaRAG Studio](https://github.com/DeltaRAG-Studio) 打造。
 
 ## 包含什么
 
 **后端（FastAPI）**：邮箱密码 + Passkey（WebAuthn）+ OAuth 绑定、邮箱验证、会话 Cookie；
 工作区与成员角色（admin/member/viewer/pending）、邀请链接、加入链接；
 首个管理员引导、管理台用户管理、注册与会话策略、管理员令牌；
-带作用域的 `ss_…` API 密钥（只落 SHA-256 摘要）；按租户/用户/来源/模型记录的用量事件；
+带作用域的 `ds_…` API 密钥（只落 SHA-256 摘要）；按租户/用户/来源/模型记录的用量事件；
 内容寻址文件存储（本地磁盘或 S3 兼容）+ 按资源授权；
 SQLite 默认、PostgreSQL 可选（含行级安全）；健康检查、演示模式守卫、限流与 SSRF 防护。
 
 **前端（React 19 + Vite + Tailwind 4）**：落地页与登录、注册、法律页、概览、成员目录、
-用量看板、工作区设置（含 API 密钥管理）、7 种界面语言、明暗主题、可安装 PWA 外壳。
+用量看板（支持按天导出 CSV）、工作区设置（含 API 密钥管理）、7 种界面语言、明暗主题、可安装 PWA 外壳。
 在「设置 → 关于」中可查看前端版本、服务端已启用的模块、许可证和更新日志。浏览器支持时，也可从此处安装应用。
 
-**可选模块**：靠注册表控制，而不是靠注释说明。`src/stacksprout/features/registry.py`
+**可选模块**：靠注册表控制，而不是靠注释说明。`src/deltaseed/features/registry.py`
 声明每个可选能力的配置开关与路由工厂；未启用的模块根本不会挂载，路由是真的 404。
 内置四个模块，只有 `identity` 默认开启：
 
-- `identity`（默认开启，`STACKSPROUT_IDENTITY_ENABLED=0` 可整体关闭）：邮箱与密码之外的
+- `identity`（默认开启，`DELTASEED_IDENTITY_ENABLED=0` 可整体关闭）：邮箱与密码之外的
   登录能力——邮箱验证、密码重置、OAuth 提供方（GitHub、Google、自定义 OIDC）、Passkey，
   以及 OAuth 新账号的条款门禁。每一项各自降级：SMTP 未允许时密码重置直接 404。
   平台管理员在「设置 → 身份」里配置对外地址、OAuth 应用和 SMTP。
-- `sso`（`STACKSPROUT_SSO_ENABLED=1`）：企业单点登录。每个工作区一个 OIDC 提供方，
+- `sso`（`DELTASEED_SSO_ENABLED=1`）：企业单点登录。每个工作区一个 OIDC 提供方，
   管理员配置后必须先试登录才能启用；首次登录需绑定邀请，之后可显式绑定已有账号；
   企业会话只在该工作区内有效，配置版本一变即失效，且无法进入平台管理。
-- `ai`（`STACKSPROUT_AI_ENABLED=1`）：会话存储、OpenAI 兼容的
+- `ai`（`DELTASEED_AI_ENABLED=1`）：会话存储、OpenAI 兼容的
   `/api/v1/chat/completions`（含流式）、用量计量。
-- `billing`（`STACKSPROUT_BILLING_ENABLED=1`）：每个工作区一个 Stripe 订阅。管理员发起
+- `billing`（`DELTASEED_BILLING_ENABLED=1`）：每个工作区一个 Stripe 订阅。管理员发起
   Checkout 或托管的 Billing Portal；价格来自配置，客户端只能指定套餐名。带签名的
   webhook 是唯一能改写付费套餐的入口，重投递是空操作，事件也无法把 Stripe 客户
   挪到别的工作区。两个 Stripe 密钥缺一则模块不挂载。
@@ -40,22 +48,22 @@ SQLite 默认、PostgreSQL 可选（含行级安全）；健康检查、演示�
 新增自己的模块只需"建 `features/<name>/router.py` + 加配置开关 + 注册一条 Feature"，
 不用改路由表。
 
-SSO 需要知道 IdP 回调的源站：`STACKSPROUT_PUBLIC_BASE_URL=https://app.example.com`。
-`STACKSPROUT_SSO_REQUIRED_PLAN`（默认 `enterprise`）决定哪些套餐可用 SSO，
+SSO 需要知道 IdP 回调的源站：`DELTASEED_PUBLIC_BASE_URL=https://app.example.com`。
+`DELTASEED_SSO_REQUIRED_PLAN`（默认 `enterprise`）决定哪些套餐可用 SSO，
 置空表示所有套餐都可用。
 
-计费需要 `STACKSPROUT_STRIPE_SECRET_KEY`、`STACKSPROUT_STRIPE_WEBHOOK_SECRET`、
-`STACKSPROUT_STRIPE_PRICES`（如 `team=price_123,enterprise=price_456`）以及同一个
-`STACKSPROUT_PUBLIC_BASE_URL`；把 Stripe 的 webhook 指向
+计费需要 `DELTASEED_STRIPE_SECRET_KEY`、`DELTASEED_STRIPE_WEBHOOK_SECRET`、
+`DELTASEED_STRIPE_PRICES`（如 `team=price_123,enterprise=price_456`）以及同一个
+`DELTASEED_PUBLIC_BASE_URL`；把 Stripe 的 webhook 指向
 `POST /api/v1/billing/webhook`。订阅生效即授予对应套餐，订阅终止则回落到
-`STACKSPROUT_BILLING_FREE_PLAN`（默认 `personal`）。
+`DELTASEED_BILLING_FREE_PLAN`（默认 `personal`）。
 
 ## 快速开始
 
 ```bash
 python -m venv .venv && source .venv/bin/activate
 pip install -e .
-stacksprout-api            # http://127.0.0.1:8000
+deltaseed-api            # http://127.0.0.1:8000
 
 cd frontend && pnpm install && pnpm dev   # 可选：前端热更新
 ```
@@ -88,13 +96,13 @@ vitest。业务规则写在 `service.py`/`auth.py`，路由只做 HTTP 翻译；
 
 ## 配置
 
-全部通过 `STACKSPROUT_*` 环境变量或 `stacksprout.yaml` 配置，完整清单见 [`.env.example`](.env.example)。
-关键项：`STACKSPROUT_STORAGE_BACKEND`、`STACKSPROUT_POSTGRES_DSN`、`STACKSPROUT_POSTGRES_RLS_ENABLED`、
-`STACKSPROUT_CACHE_BACKEND`、`STACKSPROUT_ALLOW_OPEN_SIGNUP`、`STACKSPROUT_SESSION_TTL_HOURS`、
-`STACKSPROUT_BOOTSTRAP_TOKEN`、`STACKSPROUT_ADMIN_TOKEN`、`STACKSPROUT_MASTER_KEY`、`STACKSPROUT_AI_ENABLED`、
-`STACKSPROUT_LLM_PROVIDER`、`STACKSPROUT_LLM_BASE_URL`、`STACKSPROUT_ALLOW_LOCAL_PROVIDER_URLS`、
-`STACKSPROUT_BILLING_ENABLED`、`STACKSPROUT_STRIPE_SECRET_KEY`、`STACKSPROUT_STRIPE_WEBHOOK_SECRET`、
-`STACKSPROUT_STRIPE_PRICES`、`STACKSPROUT_BILLING_FREE_PLAN`。
+全部通过 `DELTASEED_*` 环境变量或 `deltaseed.yaml` 配置，完整清单见 [`.env.example`](.env.example)。
+关键项：`DELTASEED_STORAGE_BACKEND`、`DELTASEED_POSTGRES_DSN`、`DELTASEED_POSTGRES_RLS_ENABLED`、
+`DELTASEED_CACHE_BACKEND`、`DELTASEED_ALLOW_OPEN_SIGNUP`、`DELTASEED_SESSION_TTL_HOURS`、
+`DELTASEED_BOOTSTRAP_TOKEN`、`DELTASEED_ADMIN_TOKEN`、`DELTASEED_MASTER_KEY`、`DELTASEED_AI_ENABLED`、
+`DELTASEED_LLM_PROVIDER`、`DELTASEED_LLM_BASE_URL`、`DELTASEED_ALLOW_LOCAL_PROVIDER_URLS`、
+`DELTASEED_BILLING_ENABLED`、`DELTASEED_STRIPE_SECRET_KEY`、`DELTASEED_STRIPE_WEBHOOK_SECRET`、
+`DELTASEED_STRIPE_PRICES`、`DELTASEED_BILLING_FREE_PLAN`。
 
 ## 目录
 
@@ -102,7 +110,7 @@ vitest。业务规则写在 `service.py`/`auth.py`，路由只做 HTTP 翻译；
 .github/workflows/      ci.yml（lint/测试/构建/冒烟）、release.yml（tag → 镜像与发布）
 deploy/                 nginx 反代、systemd 单元、部署说明
 scripts/                dev.sh（热重载）、smoke.sh（本地 CI）
-src/stacksprout/        auth.py（RBAC）、identity.py、service.py、config.py、home_workspace.py
+src/deltaseed/        auth.py（RBAC）、identity.py、service.py、config.py、home_workspace.py
   features/             可选模块与注册表
   storage/              SQLite/PostgreSQL 后端、CAS、事件总线、租户上下文
   interfaces/           api.py、deps.py、routers/（auth/team/api_keys/usage/settings/system/blobs）
@@ -111,16 +119,17 @@ frontend/src/           App.tsx、components/layout、pages（landing/overview/p
 
 ## 安全提示
 
-- 空库的第一个账号成为平台管理员；非回环绑定必须配置 `STACKSPROUT_BOOTSTRAP_TOKEN`。
+- 空库的第一个账号成为平台管理员；非回环绑定必须配置 `DELTASEED_BOOTSTRAP_TOKEN`。
 - 密码使用 `cryptography` 的 PBKDF2；会话为服务端不透明令牌。
 - API 密钥只显示一次，库里只存 SHA-256 摘要。
-- 生产环境务必设置 `STACKSPROUT_MASTER_KEY`，否则密钥文件生成在数据库旁，必须一并备份。
-- `STACKSPROUT_DEMO_MODE=1` 会拦截写操作，适合公开预览实例。
+- 生产环境务必设置 `DELTASEED_MASTER_KEY`，否则密钥文件生成在数据库旁，必须一并备份。
+- `DELTASEED_DEMO_MODE=1` 会拦截写操作，适合公开预览实例。
 
-## 刻意没有带过来
+## 范围之外
 
-文档解析、切片、向量化、向量检索、双时态版本、MCP 连接器、基准测试，以及"和文档对话"的体验。
-那是 DeltaRAG 存在的理由，但不是任何 SaaS 第一天都需要的东西。
+文档解析、切片、向量化、向量检索、双时态版本、MCP 连接器、基准测试，以及"和文档对话"的体验
+刻意没有纳入 DeltaSeed。它专注于 DeltaSeed 的 SaaS 底座；检索增强场景请使用
+[DeltaRAG Studio](https://github.com/DeltaRAG-Studio/DeltaRAG) 的知识引擎。
 
 ## 许可
 

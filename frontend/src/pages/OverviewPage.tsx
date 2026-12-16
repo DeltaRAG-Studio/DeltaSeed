@@ -36,8 +36,8 @@ export function OverviewPage() {
         <p className="mt-0.5 text-xs text-fg-muted">
           {localize(
             locale,
-            "这是 StackSprout 的起点：账号、工作区、成员、API 密钥与用量都已就绪。",
-            "This is the StackSprout starting point: accounts, workspaces, members, API keys and usage are wired up.",
+            "这是 DeltaSeed 的起点：账号、工作区、成员、API 密钥与用量都已就绪。",
+            "This is the DeltaSeed starting point: accounts, workspaces, members, API keys and usage are wired up.",
           )}
         </p>
       </div>
@@ -96,7 +96,7 @@ export function OverviewPage() {
           {[
             localize(locale, "在「成员」里邀请同事，或用加入链接开放加入。", "Invite teammates from People, or open joining with a join link."),
             localize(locale, "在「设置 → API 密钥」创建机器凭据，接入你的服务端。", "Create machine credentials in Settings → API keys and wire them into your backend."),
-            localize(locale, "打开 AI 模块（STACKSPROUT_AI_ENABLED=1）获得对话与流式输出。", "Turn on the AI module (STACKSPROUT_AI_ENABLED=1) for chat and streaming."),
+            localize(locale, "打开 AI 模块（DELTASEED_AI_ENABLED=1）获得对话与流式输出。", "Turn on the AI module (DELTASEED_AI_ENABLED=1) for chat and streaming."),
             localize(locale, "把计费接到你的支付网关，用量事件已经按租户/成员记录。", "Attach billing to your payment gateway; usage events are already recorded per tenant and member."),
           ].map((item) => (
             <li key={item} className="flex gap-2">

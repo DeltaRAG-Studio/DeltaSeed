@@ -36,7 +36,7 @@ async def test_api_key_lifecycle_and_scope_enforcement(client: httpx.AsyncClient
     assert created.status_code == 200, created.text
     payload = created.json()
     plaintext = payload["plaintext"]
-    assert plaintext.startswith("ss_")
+    assert plaintext.startswith("ds_")
     assert payload["key"]["scopes"] == ["usage:read"]
 
     # The key authenticates without a session cookie.

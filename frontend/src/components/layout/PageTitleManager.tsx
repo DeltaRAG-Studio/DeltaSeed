@@ -31,7 +31,7 @@ export function formatDocumentTitle(
   t: (key: MessageKey) => string,
 ): string {
   const key = resolveTitleKey(pathname);
-  return key ? `${t(key)} · StackSprout Studio` : "StackSprout Studio";
+  return key ? `${t(key)} · DeltaSeed Studio` : "DeltaSeed Studio";
 }
 
 function resolveTitleKey(pathname: string): MessageKey | null {

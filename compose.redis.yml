@@ -7,5 +7,5 @@ services:
         condition: service_started
         required: false
     environment:
-      STACKSPROUT_CACHE_BACKEND: redis
-      STACKSPROUT_REDIS_URL: redis://cache:6379/0
+      DELTASEED_CACHE_BACKEND: redis
+      DELTASEED_REDIS_URL: redis://cache:6379/0

@@ -1,5 +1,6 @@
 {
-  "name": "stacksprout-web",
+  "name": "deltaseed-web",
+  "description": "面向Agent的全栈SAAS平台低代码框架",
   "private": true,
   "version": "0.3.3",
   "type": "module",

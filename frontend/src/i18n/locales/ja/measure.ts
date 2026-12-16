@@ -34,6 +34,6 @@ export const jaMeasure = {
   "api.revokeDesc": "このキーによる呼び出しは、ただちに失敗します。この操作は取り消せません。",
   "api.noKeys": "API キーはまだありません。",
   "api.endpointsTitle": "利用できるエンドポイント",
-  "api.endpointsHint": "$STACKSPROUT_API_KEY を、今作成したキーに置き換えてください。ログイン中のセッションでも同じエンドポイントを呼べます。",
+  "api.endpointsHint": "$DELTASEED_API_KEY を、今作成したキーに置き換えてください。ログイン中のセッションでも同じエンドポイントを呼べます。",
   "api.interopHint": "外部プラットフォームは /api/v1/interop/manifest で、OKF と NLWeb 互換の面を確認できます。",
 } satisfies Partial<Record<MessageKey, string>>;

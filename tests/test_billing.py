@@ -20,8 +20,8 @@ import httpx
 import pytest
 from conftest import register_owner
 
-from stacksprout.config import StackSproutConfig
-from stacksprout.interfaces.api import create_app
+from deltaseed.config import DeltaSeedConfig
+from deltaseed.interfaces.api import create_app
 
 BASE = "http://127.0.0.1:8000"
 WEBHOOK_PATH = "/api/v1/billing/webhook"
@@ -33,10 +33,10 @@ PORTAL_URL = "https://billing.stripe.com/p/session/test_123"
 
 
 @pytest.fixture
-def config(tmp_path: Path) -> StackSproutConfig:
-    cfg = StackSproutConfig()
+def config(tmp_path: Path) -> DeltaSeedConfig:
+    cfg = DeltaSeedConfig()
     cfg.storage.backend = "sqlite"
-    cfg.storage.sqlite_path = str(tmp_path / "stacksprout.db")
+    cfg.storage.sqlite_path = str(tmp_path / "deltaseed.db")
     cfg.storage.cas_dir = str(tmp_path / "blobs")
     cfg.server.host = "127.0.0.1"
     cfg.server.serve_frontend_dist = False
@@ -64,16 +64,16 @@ def stripe(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
         return {"id": "bps_test_123", "url": PORTAL_URL}
 
     monkeypatch.setattr(
-        "stacksprout.features.billing.stripe_api.create_checkout_session", create_checkout_session
+        "deltaseed.features.billing.stripe_api.create_checkout_session", create_checkout_session
     )
     monkeypatch.setattr(
-        "stacksprout.features.billing.stripe_api.create_portal_session", create_portal_session
+        "deltaseed.features.billing.stripe_api.create_portal_session", create_portal_session
     )
     return calls
 
 
 @contextlib.asynccontextmanager
-async def _own_client(cfg: StackSproutConfig) -> AsyncIterator[httpx.AsyncClient]:
+async def _own_client(cfg: DeltaSeedConfig) -> AsyncIterator[httpx.AsyncClient]:
     """Build an app from a config that must be fixed before startup."""
     app = create_app(config=cfg)
     async with app.router.lifespan_context(app):
@@ -163,7 +163,7 @@ async def _post_event(
 
 
 async def test_module_stays_unmounted_unless_both_keys_are_present(tmp_path: Path) -> None:
-    async def probe(cfg: StackSproutConfig) -> tuple[int, int]:
+    async def probe(cfg: DeltaSeedConfig) -> tuple[int, int]:
         cfg.storage.sqlite_path = str(tmp_path / f"{id(cfg)}.sqlite")
         cfg.storage.cas_dir = str(tmp_path / f"blobs-{id(cfg)}")
         cfg.server.serve_frontend_dist = False
@@ -172,15 +172,15 @@ async def test_module_stays_unmounted_unless_both_keys_are_present(tmp_path: Pat
             hook = await client.post(WEBHOOK_PATH, content=b"{}")
             return view.status_code, hook.status_code
 
-    off = StackSproutConfig()
+    off = DeltaSeedConfig()
     assert await probe(off) == (404, 404)
 
-    no_webhook_secret = StackSproutConfig()
+    no_webhook_secret = DeltaSeedConfig()
     no_webhook_secret.billing.enabled = True
     no_webhook_secret.billing.secret_key = SECRET_KEY
     assert await probe(no_webhook_secret) == (404, 404)
 
-    ready = StackSproutConfig()
+    ready = DeltaSeedConfig()
     ready.billing.enabled = True
     ready.billing.secret_key = SECRET_KEY
     ready.billing.webhook_secret = WEBHOOK_SECRET
@@ -190,7 +190,7 @@ async def test_module_stays_unmounted_unless_both_keys_are_present(tmp_path: Pat
     assert hook == 400
 
 
-async def test_demo_mode_unmounts_billing(config: StackSproutConfig) -> None:
+async def test_demo_mode_unmounts_billing(config: DeltaSeedConfig) -> None:
     config.demo.enabled = True
     async with _own_client(config) as client:
         assert (await client.get("/api/v1/tenants/tn_x/billing")).status_code == 404
@@ -198,7 +198,7 @@ async def test_demo_mode_unmounts_billing(config: StackSproutConfig) -> None:
 
 
 async def test_checkout_uses_the_configured_price(
-    config: StackSproutConfig, stripe: dict[str, Any]
+    config: DeltaSeedConfig, stripe: dict[str, Any]
 ) -> None:
     async with _own_client(config) as client:
         await register_owner(client)
@@ -222,7 +222,7 @@ async def test_checkout_uses_the_configured_price(
 
 
 async def test_checkout_rejects_an_unpurchasable_plan_and_a_foreign_origin(
-    config: StackSproutConfig, stripe: dict[str, Any]
+    config: DeltaSeedConfig, stripe: dict[str, Any]
 ) -> None:
     async with _own_client(config) as client:
         await register_owner(client)
@@ -241,7 +241,7 @@ async def test_checkout_rejects_an_unpurchasable_plan_and_a_foreign_origin(
 
 
 async def test_only_an_administrator_can_start_a_purchase(
-    config: StackSproutConfig, stripe: dict[str, Any]
+    config: DeltaSeedConfig, stripe: dict[str, Any]
 ) -> None:
     async with _own_client(config) as client:
         await register_owner(client)
@@ -257,7 +257,7 @@ async def test_only_an_administrator_can_start_a_purchase(
 
 
 async def test_a_member_sees_the_plan_but_not_the_stripe_identifiers(
-    config: StackSproutConfig, stripe: dict[str, Any]
+    config: DeltaSeedConfig, stripe: dict[str, Any]
 ) -> None:
     async with _own_client(config) as client:
         await register_owner(client)
@@ -284,7 +284,7 @@ async def test_a_member_sees_the_plan_but_not_the_stripe_identifiers(
 
 
 async def test_portal_needs_a_customer_and_then_uses_the_bound_one(
-    config: StackSproutConfig, stripe: dict[str, Any]
+    config: DeltaSeedConfig, stripe: dict[str, Any]
 ) -> None:
     async with _own_client(config) as client:
         await register_owner(client)
@@ -318,7 +318,7 @@ async def test_portal_needs_a_customer_and_then_uses_the_bound_one(
 
 @pytest.mark.parametrize("case", ["missing", "wrong_secret", "tampered", "stale"])
 async def test_webhook_rejects_anything_it_cannot_verify(
-    config: StackSproutConfig, case: str
+    config: DeltaSeedConfig, case: str
 ) -> None:
     async with _own_client(config) as client:
         await register_owner(client)
@@ -342,7 +342,7 @@ async def test_webhook_rejects_anything_it_cannot_verify(
 
 
 async def test_an_active_subscription_grants_the_mapped_plan_once(
-    config: StackSproutConfig,
+    config: DeltaSeedConfig,
 ) -> None:
     async with _own_client(config) as client:
         await register_owner(client)
@@ -370,7 +370,7 @@ async def test_an_active_subscription_grants_the_mapped_plan_once(
 
 
 async def test_an_unmapped_price_records_the_subscription_without_granting_a_plan(
-    config: StackSproutConfig,
+    config: DeltaSeedConfig,
 ) -> None:
     async with _own_client(config) as client:
         await register_owner(client)
@@ -391,7 +391,7 @@ async def test_an_unmapped_price_records_the_subscription_without_granting_a_pla
 
 
 async def test_a_canceled_subscription_falls_back_to_the_free_plan(
-    config: StackSproutConfig,
+    config: DeltaSeedConfig,
 ) -> None:
     async with _own_client(config) as client:
         await register_owner(client)
@@ -430,7 +430,7 @@ async def test_a_canceled_subscription_falls_back_to_the_free_plan(
 
 
 async def test_a_failed_payment_is_recorded_without_touching_the_plan(
-    config: StackSproutConfig,
+    config: DeltaSeedConfig,
 ) -> None:
     async with _own_client(config) as client:
         await register_owner(client)
@@ -453,7 +453,7 @@ async def test_a_failed_payment_is_recorded_without_touching_the_plan(
 
 
 async def test_an_event_cannot_move_a_customer_to_another_workspace(
-    config: StackSproutConfig,
+    config: DeltaSeedConfig,
 ) -> None:
     async with _own_client(config) as client:
         await register_owner(client)
@@ -486,7 +486,7 @@ async def test_an_event_cannot_move_a_customer_to_another_workspace(
 
 
 async def test_an_unattributable_event_is_acknowledged_and_ignored(
-    config: StackSproutConfig,
+    config: DeltaSeedConfig,
 ) -> None:
     async with _own_client(config) as client:
         await register_owner(client)

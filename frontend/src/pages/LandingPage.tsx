@@ -288,7 +288,7 @@ export function LandingPage() {
           return;
         }
         try {
-          localStorage.setItem(`stacksprout-tour-pending-${res.user.user_id}`, "1");
+          localStorage.setItem(`deltaseed-tour-pending-${res.user.user_id}`, "1");
         } catch {
           // ignore storage errors
         }
@@ -458,7 +458,7 @@ export function LandingPage() {
           <div className="relative z-10 flex items-center gap-2.5">
             <BrandLogo className="h-7 w-7" />
             <span className="text-[15px] font-semibold tracking-tight text-fg dark:text-white">
-              StackSprout
+              DeltaSeed
             </span>
             <span className="rounded-full border border-hairline-strong bg-card/80 px-2 py-0.5 font-mono text-[10px] text-fg-muted dark:border-white/12 dark:bg-white/[0.05] dark:text-neutral-400">
               v{APP_VERSION}
@@ -522,7 +522,7 @@ export function LandingPage() {
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2 lg:invisible">
               <BrandLogo className="h-6 w-6" />
-              <span className="text-sm font-semibold tracking-tight text-fg">StackSprout</span>
+              <span className="text-sm font-semibold tracking-tight text-fg">DeltaSeed</span>
               <span className="rounded-full border border-hairline bg-sidebar px-1.5 py-0.2 font-mono text-[9.5px] text-fg-muted">
                 v{APP_VERSION}
               </span>

@@ -14,11 +14,11 @@ from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.asymmetric import ec, padding, rsa
 from fastapi.testclient import TestClient
 
-from stacksprout.config import StackSproutConfig
-from stacksprout.interfaces.api import create_app
-from stacksprout.oauth_terms import TERMS_VERSION
-from stacksprout.service import StackSproutService
-from stacksprout.webauthn import _cbor_encode, b64url_encode, cose_es256, rp_id_hash
+from deltaseed.config import DeltaSeedConfig
+from deltaseed.interfaces.api import create_app
+from deltaseed.oauth_terms import TERMS_VERSION
+from deltaseed.service import DeltaSeedService
+from deltaseed.webauthn import _cbor_encode, b64url_encode, cose_es256, rp_id_hash
 
 BASE = "/api/v1/auth/passkeys"
 CREDENTIAL = b"local-test-credential"
@@ -31,8 +31,8 @@ ACCOUNT = {
 }
 
 
-def _config(tmp_path: Path, *, public_base_url: str = "") -> StackSproutConfig:
-    cfg = StackSproutConfig()
+def _config(tmp_path: Path, *, public_base_url: str = "") -> DeltaSeedConfig:
+    cfg = DeltaSeedConfig()
     cfg.storage.sqlite_path = str(tmp_path / "identity.db")
     cfg.storage.cas_dir = str(tmp_path / "blobs")
     cfg.server.host = "127.0.0.1"
@@ -45,7 +45,7 @@ def _config(tmp_path: Path, *, public_base_url: str = "") -> StackSproutConfig:
 def studio(tmp_path: Path):
     cfg = _config(tmp_path)
     with TestClient(
-        create_app(StackSproutService(cfg)), base_url="http://localhost", client=("10.0.0.9", 60000)
+        create_app(DeltaSeedService(cfg)), base_url="http://localhost", client=("10.0.0.9", 60000)
     ) as client:
         assert client.post("/api/v1/auth/register", json=ACCOUNT).is_success
         yield client
@@ -132,7 +132,7 @@ def test_identity_config_round_trip_matches_the_settings_form(studio: TestClient
             "username": "mailer",
             "password": "hunter2",
             "from_address": "noreply@example.com",
-            "from_name": "StackSprout",
+            "from_name": "DeltaSeed",
             "security": "starttls",
             "require_verification": True,
             "allow_password_reset": True,
@@ -223,7 +223,7 @@ async def test_registration_fails_closed_when_verification_cannot_be_completed(
     tmp_path: Path,
 ) -> None:
     """Verification on, identity module off: no account may be created unverifiable."""
-    from stacksprout.identity import IDENTITY_CONFIG_KEY, load_identity
+    from deltaseed.identity import IDENTITY_CONFIG_KEY, load_identity
 
     cfg = _config(tmp_path)
     cfg.identity.enabled = False
@@ -248,7 +248,7 @@ async def test_registration_fails_closed_when_verification_cannot_be_completed(
                 },
             )
             assert res.status_code == 503, res.text
-            assert "STACKSPROUT_IDENTITY_ENABLED" in res.json()["detail"]
+            assert "DELTASEED_IDENTITY_ENABLED" in res.json()["detail"]
 
 
 # --- passkeys --------------------------------------------------------------
@@ -267,7 +267,7 @@ def test_passkey_registration_and_login(
 ) -> None:
     cfg = _config(tmp_path, public_base_url=public_base_url)
     with TestClient(
-        create_app(StackSproutService(cfg)), base_url="http://localhost", client=("10.0.0.9", 60000)
+        create_app(DeltaSeedService(cfg)), base_url="http://localhost", client=("10.0.0.9", 60000)
     ) as client:
         assert client.post("/api/v1/auth/register", json=ACCOUNT).is_success
         if key_type == "ES256":
@@ -381,13 +381,13 @@ def test_new_oauth_account_must_accept_terms_before_using_the_api(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(
-        "stacksprout.features.identity.router.exchange_oauth",
+        "deltaseed.features.identity.router.exchange_oauth",
         AsyncMock(
             return_value={"subject": "github-new", "email": "new@example.test", "username": "New"}
         ),
     )
     cfg = _config(tmp_path)
-    with TestClient(create_app(StackSproutService(cfg)), base_url="http://localhost") as client:
+    with TestClient(create_app(DeltaSeedService(cfg)), base_url="http://localhost") as client:
         _configure_github(client, email="owner@example.test")
         terms = {"accept_terms": True, "terms_version": TERMS_VERSION}
         assert client.post("/api/v1/auth/terms", json=terms).status_code == 401

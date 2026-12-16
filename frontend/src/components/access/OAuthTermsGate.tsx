@@ -33,7 +33,7 @@ export function OAuthTermsGate({ version }: { version: string }) {
     <div className="min-h-dvh bg-canvas text-fg">
       <header className="flex h-12 items-center gap-2 border-b border-hairline bg-card px-5 text-sm font-semibold">
         <BrandLogo alt="" className="size-6" />
-        StackSprout
+        DeltaSeed
       </header>
       <Dialog open>
         <DialogContent

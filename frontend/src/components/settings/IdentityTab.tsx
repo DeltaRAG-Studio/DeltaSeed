@@ -246,7 +246,7 @@ export function IdentityTab() {
             value={draft.public_base_url}
             placeholder={
               data.resolved_base_url ||
-              (typeof window !== "undefined" ? window.location.origin : "https://stacksprout.example")
+              (typeof window !== "undefined" ? window.location.origin : "https://deltaseed.example")
             }
             onChange={(e) => set({ public_base_url: e.target.value })}
           />

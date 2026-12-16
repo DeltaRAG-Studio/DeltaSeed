@@ -5,19 +5,19 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta
       name="description"
-      content="StackSprout Studio — Multi-tenant SaaS starter"
+      content="DeltaSeed — 面向Agent的全栈SAAS平台低代码框架"
     />
-    <meta name="application-name" content="StackSprout" />
+    <meta name="application-name" content="DeltaSeed" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-    <meta name="apple-mobile-web-app-title" content="StackSprout" />
-    <meta name="theme-color" id="stacksprout-theme-color" content="#f8fafd" />
+    <meta name="apple-mobile-web-app-title" content="DeltaSeed" />
+    <meta name="theme-color" id="deltaseed-theme-color" content="#f8fafd" />
     <link rel="manifest" href="/manifest.webmanifest" />
-    <link rel="icon" type="image/svg+xml" href="/stacksprout-logo.svg" />
+    <link rel="icon" type="image/png" href="/deltaseed-logo.png" />
     <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png" />
-    <title>StackSprout — Multi-tenant SaaS starter</title>
+    <title>DeltaSeed — 面向Agent的全栈SAAS平台低代码框架</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -27,12 +27,12 @@
     <script>
       (function () {
         try {
-          var pref = localStorage.getItem("stacksprout-theme") || "system";
+          var pref = localStorage.getItem("deltaseed-theme") || "system";
           var dark =
             pref === "dark" ||
             (pref === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
           document.documentElement.classList.toggle("dark", dark);
-          var meta = document.getElementById("stacksprout-theme-color");
+          var meta = document.getElementById("deltaseed-theme-color");
           if (meta) meta.setAttribute("content", dark ? "#0d0e11" : "#f8fafd");
         } catch (e) {}
       })();

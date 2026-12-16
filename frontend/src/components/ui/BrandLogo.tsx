@@ -6,19 +6,16 @@ interface BrandLogoProps {
 }
 
 /**
- * Official StackSprout brand emblem (`/stacksprout-logo.svg`).
- * Automatically inverts ink color (`#000` -> `#fff`) when dark theme is active.
+ * Official DeltaSeed brand emblem (`/deltaseed-logo.png`): a delta triangle
+ * with an emerald sprout growing from a seed on a light rounded tile.
  */
-export function BrandLogo({ className, alt = "StackSprout" }: BrandLogoProps) {
+export function BrandLogo({ className, alt = "DeltaSeed" }: BrandLogoProps) {
   return (
     <img
-      src="/stacksprout-logo.svg"
+      src="/deltaseed-logo.png"
       alt={alt}
       draggable={false}
-      className={cn(
-        "select-none object-contain transition-[filter] duration-200 dark:invert",
-        className,
-      )}
+      className={cn("select-none object-contain", className)}
     />
   );
 }

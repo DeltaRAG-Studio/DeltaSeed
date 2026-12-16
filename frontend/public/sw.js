@@ -1,14 +1,14 @@
-/* StackSprout Studio Service Worker */
-const SW_VERSION = "__STACKSPROUT_SW_VERSION__";
-const SHELL_CACHE = `stacksprout-shell-${SW_VERSION}`;
-const ASSET_CACHE = `stacksprout-assets-${SW_VERSION}`;
+/* DeltaSeed Studio Service Worker */
+const SW_VERSION = "__DELTASEED_SW_VERSION__";
+const SHELL_CACHE = `deltaseed-shell-${SW_VERSION}`;
+const ASSET_CACHE = `deltaseed-assets-${SW_VERSION}`;
 
 const PRECACHE_URLS = [
   "/",
   "/index.html",
   "/offline.html",
   "/manifest.webmanifest",
-  "/stacksprout-logo.svg",
+  "/deltaseed-logo.png",
   "/icons/icon-192.png",
   "/icons/icon-512.png",
 ];
@@ -36,7 +36,7 @@ self.addEventListener("activate", (event) => {
           keys
             .filter(
               (key) =>
-                key.startsWith("stacksprout-") &&
+                key.startsWith("deltaseed-") &&
                 key !== SHELL_CACHE &&
                 key !== ASSET_CACHE,
             )
@@ -117,7 +117,7 @@ self.addEventListener("fetch", (event) => {
   if (
     url.pathname.startsWith("/icons/") ||
     url.pathname === "/manifest.webmanifest" ||
-    url.pathname.startsWith("/stacksprout-")
+    url.pathname.startsWith("/deltaseed-")
   ) {
     event.respondWith(
       caches.open(SHELL_CACHE).then(async (cache) => {

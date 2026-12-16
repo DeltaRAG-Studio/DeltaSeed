@@ -70,7 +70,7 @@ export function ApiToolExamples() {
   const examples = ENDPOINTS.map((endpoint) => {
     const lines = [
       `curl -fsS -X ${endpoint.method} ${shellQuote(origin + endpoint.path)}`,
-      '-H "Authorization: Bearer $STACKSPROUT_API_KEY"',
+      '-H "Authorization: Bearer $DELTASEED_API_KEY"',
     ];
     if (endpoint.body) {
       lines.push("-H 'Content-Type: application/json'", `-d ${shellQuote(JSON.stringify(endpoint.body))}`);

@@ -12,10 +12,10 @@ from pathlib import Path
 import httpx
 import pytest
 
-from stacksprout.config import LLMModelConfig, StackSproutConfig
-from stacksprout.features.ai.client import LLMError, _guard_endpoint
-from stacksprout.features.ai.providers import resolved_base_url, resolved_model
-from stacksprout.interfaces.api import create_app
+from deltaseed.config import DeltaSeedConfig, LLMModelConfig
+from deltaseed.features.ai.client import LLMError, _guard_endpoint
+from deltaseed.features.ai.providers import resolved_base_url, resolved_model
+from deltaseed.interfaces.api import create_app
 
 
 def _cfg(**kwargs: str) -> LLMModelConfig:
@@ -86,7 +86,7 @@ BLOCKED_BASE_URL = "http://169.254.169.254/v1"
 
 @pytest.fixture
 async def ai_client(tmp_path: Path) -> AsyncIterator[httpx.AsyncClient]:
-    cfg = StackSproutConfig()
+    cfg = DeltaSeedConfig()
     cfg.storage.backend = "sqlite"
     cfg.storage.sqlite_path = str(tmp_path / "ai.sqlite")
     cfg.storage.cas_dir = str(tmp_path / "blobs")
@@ -117,7 +117,7 @@ async def _register(client: httpx.AsyncClient) -> None:
 
 
 async def test_provider_none_unmounts_the_module(tmp_path: Path) -> None:
-    cfg = StackSproutConfig()
+    cfg = DeltaSeedConfig()
     cfg.storage.sqlite_path = str(tmp_path / "off.sqlite")
     cfg.storage.cas_dir = str(tmp_path / "blobs-off")
     cfg.server.serve_frontend_dist = False

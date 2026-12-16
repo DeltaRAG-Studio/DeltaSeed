@@ -1,7 +1,7 @@
 import type { MessageKey } from "../../messages";
 
 export const jaContent = {
-  "about.description": "StackSprout はアカウント、ワークスペース、ロール別の権限管理、利用状況の追跡を備えたマルチテナント SaaS テンプレートです。",
+  "about.description": "DeltaSeed は、アカウント、ワークスペース、ロール別の権限管理、利用状況の追跡を備えた、Agent 向けフルスタック SaaS ローコードフレームワークです。",
   "about.changelog": "変更履歴",
   "about.modulesTitle": "有効なモジュール",
   "about.modulesSub": "このサーバーが読み込んだオプションモジュールです。",
@@ -13,7 +13,7 @@ export const jaContent = {
   "about.creditsPrimitives": "アクセシブルな UI 部品",
   "about.creditsState": "状態管理",
   "about.creditsIcons": "アイコン",
-  "about.starOnGithub": "GitHub で StackSprout にスター",
+  "about.starOnGithub": "GitHub で DeltaSeed にスター",
   "about.creditsTitle": "オープンソースへの謝辞",
   "about.creditsInterface": "UI フレームワーク",
   "about.creditsApi": "バックエンド API フレームワーク",

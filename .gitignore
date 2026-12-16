@@ -11,7 +11,7 @@ build/
 
 # Local config & secrets
 .env
-stacksprout.yaml
+deltaseed.yaml
 .master.key
 *.master.key
 

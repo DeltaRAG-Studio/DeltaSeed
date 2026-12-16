@@ -120,7 +120,7 @@ export const api = {
 
   getInfrastructure: (adminToken?: string) =>
     request<InfrastructureItem[]>("/api/v1/system/infrastructure", {
-      headers: adminToken ? { "X-StackSprout-Admin-Token": adminToken } : undefined,
+      headers: adminToken ? { "X-DeltaSeed-Admin-Token": adminToken } : undefined,
     }),
 
   getPolicy: () =>
@@ -179,7 +179,7 @@ export const api = {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        ...(bootstrapToken ? { "X-StackSprout-Bootstrap-Token": bootstrapToken } : {}),
+        ...(bootstrapToken ? { "X-DeltaSeed-Bootstrap-Token": bootstrapToken } : {}),
       },
       body: JSON.stringify(payload),
     }),

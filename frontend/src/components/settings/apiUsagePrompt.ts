@@ -9,8 +9,8 @@ interface ApiPromptExample {
 
 const callRules = {
   zh: [
-    "你正在为用户调用 StackSprout HTTP API。使用下列真实路径、请求体和作用域，按用户的目标选择所需的最少权限。",
-    "把工作区 API Key 放在运行环境的 STACKSPROUT_API_KEY 中，用 Authorization: Bearer 发送。示例只含环境变量占位符。不要把密钥写入聊天回复、代码或日志，也不要把它发给其他服务。",
+    "你正在为用户调用 DeltaSeed HTTP API。使用下列真实路径、请求体和作用域，按用户的目标选择所需的最少权限。",
+    "把工作区 API Key 放在运行环境的 DELTASEED_API_KEY 中，用 Authorization: Bearer 发送。示例只含环境变量占位符。不要把密钥写入聊天回复、代码或日志，也不要把它发给其他服务。",
     "一个密钥只属于一个工作区，且每个作用域都必须显式授予。密钥只能读取该工作区拥有的数据；chat:use 还需要部署方挂载了可选的 AI 模块，否则该路径返回 404。",
     "参数与响应契约以实例的 OpenAPI 为准。JSON 用 application/json；查询字符串参数应 URL 编码。",
     "用量汇总读取 by_source、by_model、by_user 和 by_day；scope=workspace 需要管理员，成员固定为 scope=me。",
@@ -18,8 +18,8 @@ const callRules = {
     "如果使用者在另一台机器上，请先确认下面的实例地址可从其运行环境访问，再发起调用。",
   ],
   en: [
-    "You are calling the StackSprout HTTP API for the user. Use the actual routes, bodies, and scopes below and choose the least privilege needed for the task.",
-    "Store the workspace key in the STACKSPROUT_API_KEY environment variable and send it as Authorization: Bearer. The examples use a placeholder. Keep the key out of replies, source code, logs, and requests to other services.",
+    "You are calling the DeltaSeed HTTP API for the user. Use the actual routes, bodies, and scopes below and choose the least privilege needed for the task.",
+    "Store the workspace key in the DELTASEED_API_KEY environment variable and send it as Authorization: Bearer. The examples use a placeholder. Keep the key out of replies, source code, logs, and requests to other services.",
     "A key belongs to exactly one workspace and every scope must be granted explicitly. It can only read what that workspace owns; chat:use additionally requires the optional AI module to be mounted, otherwise those routes answer 404.",
     "Use the instance's OpenAPI schema for parameter and response contracts. Use application/json for JSON and URL-encode query parameters.",
     "Usage summaries expose by_source, by_model, by_user and by_day; scope=workspace needs an administrator, members are pinned to scope=me.",
@@ -31,8 +31,8 @@ const callRules = {
 export function buildApiUsagePrompt(locale: Locale, origin: string, examples: ApiPromptExample[]) {
   const bucket = isZhLocale(locale) ? "zh" : "en";
   const intro = bucket === "zh"
-    ? ["# StackSprout API 调用说明", "实例地址", "接口规范", "调用示例（请按任务替换示例参数）"]
-    : ["# StackSprout API calling guide", "Base URL", "OpenAPI schema", "Examples (substitute task-specific values)"];
+    ? ["# DeltaSeed API 调用说明", "实例地址", "接口规范", "调用示例（请按任务替换示例参数）"]
+    : ["# DeltaSeed API calling guide", "Base URL", "OpenAPI schema", "Examples (substitute task-specific values)"];
   const [heading, baseLabel, schemaLabel, examplesLabel] = intro;
   return [
     heading,

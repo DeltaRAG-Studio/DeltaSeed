@@ -4,4 +4,4 @@ import packageInfo from "../../../package.json";
 export const APP_VERSION = packageInfo.version;
 
 /** Where this template lives. The sign-in screen links to it. */
-export const GITHUB_REPO_URL = "https://github.com/DeltaRAG-Studio/StackSprout";
+export const GITHUB_REPO_URL = "https://github.com/DeltaRAG-Studio/DeltaSeed";

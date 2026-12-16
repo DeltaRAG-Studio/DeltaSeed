@@ -20,11 +20,11 @@ import { localize } from "@/lib/copy";
 import { useAuthStore } from "@/stores/authStore";
 import { useWorkspaceStore } from "@/stores/workspaceStore";
 
-const PRODUCT_NAME = "StackSprout";
+const PRODUCT_NAME = "DeltaSeed";
 const HOME_ROUTE = "/overview";
 
 /**
- * StackSprout wiring for the shell kit: it turns the auth and workspace stores into the
+ * DeltaSeed wiring for the shell kit: it turns the auth and workspace stores into the
  * props `AppShell` expects. Product code edits this file; the layout itself lives in
  * `@/components/shell` and is shared unchanged.
  */
@@ -276,7 +276,7 @@ export function AppShell() {
         commands={commands}
         theme={theme}
         onThemeChange={setTheme}
-        storageKey="stacksprout-sidebar-collapsed"
+        storageKey="deltaseed-sidebar-collapsed"
       />
 
       <ConfirmDialog

@@ -15,8 +15,8 @@ import httpx
 import pytest
 from conftest import register_owner
 
-from stacksprout.config import StackSproutConfig
-from stacksprout.features.sso import oidc
+from deltaseed.config import DeltaSeedConfig
+from deltaseed.features.sso import oidc
 
 ISSUER = "https://idp.example.test"
 # Loopback over plain HTTP is the documented local shape; it also lets the test
@@ -27,10 +27,10 @@ CALLBACK = f"{BASE}{CALLBACK_PATH}"
 
 
 @pytest.fixture
-def config(tmp_path: Path) -> StackSproutConfig:
-    cfg = StackSproutConfig()
+def config(tmp_path: Path) -> DeltaSeedConfig:
+    cfg = DeltaSeedConfig()
     cfg.storage.backend = "sqlite"
-    cfg.storage.sqlite_path = str(tmp_path / "stacksprout.db")
+    cfg.storage.sqlite_path = str(tmp_path / "deltaseed.db")
     cfg.storage.cas_dir = str(tmp_path / "blobs")
     cfg.server.host = "127.0.0.1"
     cfg.server.serve_frontend_dist = False
@@ -61,15 +61,15 @@ def idp(monkeypatch: pytest.MonkeyPatch) -> dict:
         state["exchange"] = {"provider": provider, **kwargs}
         return dict(state["claims"])
 
-    monkeypatch.setattr("stacksprout.features.sso.router.oidc.discover", discover)
-    monkeypatch.setattr("stacksprout.features.sso.router.oidc.exchange", exchange)
+    monkeypatch.setattr("deltaseed.features.sso.router.oidc.discover", discover)
+    monkeypatch.setattr("deltaseed.features.sso.router.oidc.exchange", exchange)
     return state
 
 
 @contextlib.asynccontextmanager
-async def _own_client(cfg: StackSproutConfig):
+async def _own_client(cfg: DeltaSeedConfig):
     """Build an app from a config that must be fixed before startup."""
-    from stacksprout.interfaces.api import create_app
+    from deltaseed.interfaces.api import create_app
 
     app = create_app(config=cfg)
     async with app.router.lifespan_context(app):
@@ -294,7 +294,7 @@ async def test_invitation_bound_first_sign_in_creates_the_member(
 
 
 async def test_plan_gate_blocks_workspaces_on_another_plan(
-    config: StackSproutConfig, idp: dict
+    config: DeltaSeedConfig, idp: dict
 ) -> None:
     config.sso.required_plan = "enterprise"
     async with _own_client(config) as client:
@@ -318,7 +318,7 @@ async def test_flow_cookie_is_required_for_the_callback(
     assert res.headers["location"].startswith("/login?oauth_error=")
 
 
-async def test_disabled_feature_leaves_no_routes(config: StackSproutConfig) -> None:
+async def test_disabled_feature_leaves_no_routes(config: DeltaSeedConfig) -> None:
     config.sso.enabled = False
     async with _own_client(config) as client:
         await register_owner(client)

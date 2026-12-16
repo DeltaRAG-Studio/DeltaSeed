@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to **StackSprout** are documented in this file.
+All notable changes to **DeltaSeed** are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
@@ -12,10 +12,15 @@ grouped under `Added`, `Changed`, `Deprecated`, `Removed`, `Fixed`, `Security`.
 
 ### Added
 
+- Usage now exports all recorded days in the selected scope and period as CSV.
+  Breakdowns expand beyond eight rows. Refresh keeps the selected filters and
+  flags stale results if the request fails.
+
+
 - Settings → About (`/settings/about`) shows the web version, licence, enabled modules,
   project credits and installation options for all members.
 
-- Identity module (`STACKSPROUT_IDENTITY_ENABLED`, on by default): the sign-in extras the
+- Identity module (`DELTASEED_IDENTITY_ENABLED`, on by default): the sign-in extras the
   template's own screen already offered but no route served — email verification,
   password reset, OAuth providers (GitHub, Google, custom OIDC), passkeys, and the terms
   gate for accounts an OAuth provider created. The service layer had survived the
@@ -41,10 +46,10 @@ grouped under `Added`, `Changed`, `Deprecated`, `Removed`, `Fixed`, `Security`.
   `none`) resolve the base URL and default model, `GET /api/v1/chat/models` reports what
   the configured provider exposes, and every upstream call passes an endpoint guard that
   rejects cloud-metadata hosts, embedded credentials and — when
-  `STACKSPROUT_ALLOW_LOCAL_PROVIDER_URLS=false` — any host that does not resolve to a
+  `DELTASEED_ALLOW_LOCAL_PROVIDER_URLS=false` — any host that does not resolve to a
   public address. Upstream error bodies are truncated and mapped to stable messages
   instead of being echoed to the browser.
-- `STACKSPROUT_ALLOW_LOCAL_PROVIDER_URLS` (default `true`, pinned to `false` in demo mode)
+- `DELTASEED_ALLOW_LOCAL_PROVIDER_URLS` (default `true`, pinned to `false` in demo mode)
   so a public deployment cannot be pointed at a model server on a private network.
 - Backend tests for the AI module: provider resolution, endpoint guard, conversation CRUD,
   cross-workspace isolation and the streaming error frame.
@@ -70,29 +75,29 @@ grouped under `Added`, `Changed`, `Deprecated`, `Removed`, `Fixed`, `Security`.
   answers 403, exactly as the shell does for a missing route.
 - Tests for the settings area (`components/settings/settings.test.tsx`): the tab gate, the
   workspace directory rules, the new labels in all seven locales, and the rendered tabs.
-- Enterprise SSO module (`STACKSPROUT_SSO_ENABLED`): one OIDC relying party per
+- Enterprise SSO module (`DELTASEED_SSO_ENABLED`): one OIDC relying party per
   workspace. Administrators enter an issuer, client id and secret, must complete a test
   sign-in before enabling, and can hand out a workspace sign-in link. First sign-in is
   bound to an invitation; an existing account can link an enterprise identity explicitly.
   Provider metadata, token exchange and ID-token verification (RS256, PKCE S256, nonce,
   `azp`, `at_hash`) run against a public-address SSRF guard.
-- Configuration surface: `STACKSPROUT_PUBLIC_BASE_URL` (callback origin),
-  `STACKSPROUT_SSO_REQUIRED_PLAN` (default `enterprise`; empty allows every plan).
+- Configuration surface: `DELTASEED_PUBLIC_BASE_URL` (callback origin),
+  `DELTASEED_SSO_REQUIRED_PLAN` (default `enterprise`; empty allows every plan).
 - Workspace settings page for SSO, plus a `/sso` entry on the sign-in screen that only
   appears when the deployment reports the feature as mounted.
 - `interfaces/origin.py` and `interfaces/notifications.py`: one origin resolver shared by
   SSO, OAuth and invitations, and a mailer that degrades to returning the invite link when
   SMTP is not configured.
-- Stripe billing module (`STACKSPROUT_BILLING_ENABLED`): Stripe Checkout and the hosted
+- Stripe billing module (`DELTASEED_BILLING_ENABLED`): Stripe Checkout and the hosted
   Billing Portal per workspace, plus `POST /api/v1/billing/webhook` as the only writer of
   a paid plan. The webhook is verified against the raw body (HMAC-SHA256 with a timestamp
   tolerance), applied exactly once through an event-id ledger, and refuses to move a
   Stripe customer between workspaces. A client names a plan and never a price id, the
   price comes from configuration. The module stays unmounted unless both Stripe keys are
   set, and demo mode pins it off.
-- Configuration surface: `STACKSPROUT_STRIPE_SECRET_KEY`,
-  `STACKSPROUT_STRIPE_WEBHOOK_SECRET`, `STACKSPROUT_STRIPE_PRICES`
-  (`team=price_123,enterprise=price_456`) and `STACKSPROUT_BILLING_FREE_PLAN`
+- Configuration surface: `DELTASEED_STRIPE_SECRET_KEY`,
+  `DELTASEED_STRIPE_WEBHOOK_SECRET`, `DELTASEED_STRIPE_PRICES`
+  (`team=price_123,enterprise=price_456`) and `DELTASEED_BILLING_FREE_PLAN`
   (default `personal`).
 - Backend tests for billing: signature rejection (missing header, wrong secret, tampered
   body, stale timestamp), plan grant and fallback, idempotent redelivery, cross-workspace
@@ -100,14 +105,22 @@ grouped under `Added`, `Changed`, `Deprecated`, `Removed`, `Fixed`, `Security`.
 - Workspace settings card for billing (`components/settings/WorkspaceBillingCard.tsx`),
   which renders nothing unless the deployment mounted the module, and only ever starts
   Checkout or the Billing Portal — the plan still comes from the webhook.
-- Pluggable feature registry (`stacksprout.features`) so optional product modules —
+- Pluggable feature registry (`deltaseed.features`) so optional product modules —
   AI chat, enterprise SSO, billing — can be switched on without editing the router
   table. Each entry declares its configuration flag, its router factory and whether it
   is enabled by default, and `/api/v1/system/health` reports the effective set.
 
 ### Changed
 
-- Updated sign-in, demo and install metadata for StackSprout. The sign-in footer links
+- Renamed the project from StackSprout to DeltaSeed. The Python package is now
+  `deltaseed`, the CLI is `deltaseed-api`, environment variables use the `DELTASEED_*`
+  prefix, admin and bootstrap headers are `X-DeltaSeed-*`, API keys use the `ds_`
+  prefix, and the logo, deployment files and config filename (`deltaseed.yaml`) follow
+  the new name. The repository lives at https://github.com/DeltaRAG-Studio/DeltaSeed.
+- Added the new DeltaSeed brand logo — a delta triangle with an emerald sprout on a
+  light tile — and applied it to the app shell, README, offline page, PWA manifest and
+  all generated app icons.
+- Updated sign-in, demo and install metadata for DeltaSeed. The sign-in footer links
   to the changelog. Identity and About now have localized browser titles.
 
 - The API client now describes only endpoints this template serves. 77 methods that
@@ -127,11 +140,11 @@ grouped under `Added`, `Changed`, `Deprecated`, `Removed`, `Fixed`, `Security`.
   `/api/v1/auth/providers` answers, instead of asserting that no feature is enabled.
 - Conversations no longer carry a `collection_name`: the field was a leftover from the
   retrieval stack and is gone from the storage contract, both backends and the API.
-- `provider: none` now leaves the AI module unmounted even when `STACKSPROUT_AI_ENABLED`
+- `provider: none` now leaves the AI module unmounted even when `DELTASEED_AI_ENABLED`
   is set, instead of mounting routes that could only fail.
 - Deleting a workspace now also drops its billing record, so a later Stripe event for
   that customer can no longer be attributed to a workspace that no longer exists.
-- `components/layout/AppShell.tsx` is now only the StackSprout wiring (stores → props);
+- `components/layout/AppShell.tsx` is now only the DeltaSeed wiring (stores → props);
   the layout itself lives in the shell kit and is reused unchanged by future projects.
 - `GET /blobs/...` authorizes avatar ACLs only. Rows left behind by a retrieval product
   (document chunks, editor images, chat attachments) now answer 404 instead of reaching a
@@ -199,7 +212,7 @@ operations layers, with the retrieval stack removed.
 - Platform layer: first-administrator bootstrap (with a one-time bootstrap token for
   network-bound hosts), administrator user management, access moderation with an appeal
   path, and a signup/session policy API.
-- Scoped API keys (`ss_…`) hashed with SHA-256, per-workspace revocation, last-used
+- Scoped API keys (`ds_…`) hashed with SHA-256, per-workspace revocation, last-used
   tracking, and scope-to-permission mapping that narrows a key below its creator.
 - Usage metering: events recorded per tenant, user, source and model, with a summary
   endpoint aggregating by source, model, member and day. Token counts are estimated

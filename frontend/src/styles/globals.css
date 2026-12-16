@@ -301,7 +301,7 @@
 }
 
 /* Industry-standard Skeleton UI shimmer (respects reduced motion, Light + Dark native) */
-@keyframes stacksprout-shimmer {
+@keyframes deltaseed-shimmer {
   0% {
     transform: translateX(-100%);
   }
@@ -327,7 +327,7 @@
     rgba(255, 255, 255, 0.45) 50%,
     transparent 100%
   );
-  animation: stacksprout-shimmer 1.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  animation: deltaseed-shimmer 1.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
 }
 
 .dark .skeleton-shimmer::after {

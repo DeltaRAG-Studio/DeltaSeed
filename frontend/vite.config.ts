@@ -8,7 +8,7 @@ import { defineConfig, type Plugin } from "vite";
 function stampServiceWorkerPlugin(): Plugin {
   let outDir = path.resolve(__dirname, "./dist");
   return {
-    name: "stacksprout-stamp-sw",
+    name: "deltaseed-stamp-sw",
     apply: "build",
     configResolved(config) {
       outDir = path.resolve(config.root, config.build.outDir);
@@ -22,12 +22,12 @@ function stampServiceWorkerPlugin(): Plugin {
         .digest("hex")
         .slice(0, 12);
       const source = fs.readFileSync(swPath, "utf8");
-      fs.writeFileSync(swPath, source.replace(/__STACKSPROUT_SW_VERSION__/g, stamp), "utf8");
+      fs.writeFileSync(swPath, source.replace(/__DELTASEED_SW_VERSION__/g, stamp), "utf8");
     },
   };
 }
 
-const apiTarget = `http://127.0.0.1:${process.env.STACKSPROUT_PORT || "8000"}`;
+const apiTarget = `http://127.0.0.1:${process.env.DELTASEED_PORT || "8000"}`;
 
 export default defineConfig({
   plugins: [react(), tailwindcss(), stampServiceWorkerPlugin()],

@@ -159,7 +159,7 @@ describe("SettingsPage", () => {
     const html = render(path, ["custom-module"]);
     expect(html).toContain("custom-module");
     expect(html).toContain("Apache-2.0");
-    expect(html).toContain("StackSprout/blob/main/CHANGELOG.md");
+    expect(html).toContain("DeltaSeed/blob/main/CHANGELOG.md");
   });
 
   it("renders the tab bar and the profile tab", () => {

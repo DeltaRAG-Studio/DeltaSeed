@@ -19,7 +19,7 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
   }
 
   componentDidCatch(error: Error, info: React.ErrorInfo) {
-    console.error("[StackSprout ErrorBoundary]", error, info.componentStack);
+    console.error("[DeltaSeed ErrorBoundary]", error, info.componentStack);
   }
 
   handleReset = () => {

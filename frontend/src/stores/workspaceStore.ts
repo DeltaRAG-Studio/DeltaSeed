@@ -16,7 +16,7 @@ const VALID_LOCALE_PREFS: ReadonlySet<string> = new Set([
 
 function getInitialTheme(): ThemePreference {
   try {
-    const saved = localStorage.getItem("stacksprout-theme");
+    const saved = localStorage.getItem("deltaseed-theme");
     if (saved === "light" || saved === "dark" || saved === "system") return saved;
   } catch {
     // ignore storage errors
@@ -26,7 +26,7 @@ function getInitialTheme(): ThemePreference {
 
 function getInitialLocale(): LocalePreference {
   try {
-    const saved = localStorage.getItem("stacksprout-locale");
+    const saved = localStorage.getItem("deltaseed-locale");
     if (saved && VALID_LOCALE_PREFS.has(saved)) return saved as LocalePreference;
   } catch {
     // ignore storage errors
@@ -39,7 +39,7 @@ export function applyThemeToDom(pref: ThemePreference) {
     pref === "dark" ||
     (pref === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
   document.documentElement.classList.toggle("dark", dark);
-  const themeMeta = document.getElementById("stacksprout-theme-color");
+  const themeMeta = document.getElementById("deltaseed-theme-color");
   if (themeMeta) {
     themeMeta.setAttribute("content", dark ? "#0d0e11" : "#f8fafd");
   }
@@ -61,7 +61,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set) => ({
   theme: getInitialTheme(),
   setTheme: (theme) => {
     try {
-      localStorage.setItem("stacksprout-theme", theme);
+      localStorage.setItem("deltaseed-theme", theme);
     } catch {
       // ignore storage errors
     }
@@ -72,7 +72,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set) => ({
   locale: getInitialLocale(),
   setLocale: (locale) => {
     try {
-      localStorage.setItem("stacksprout-locale", locale);
+      localStorage.setItem("deltaseed-locale", locale);
     } catch {
       // ignore storage errors
     }

@@ -46,7 +46,7 @@ export function AboutTab({ modules, pending }: { modules?: string[]; pending: bo
               <BrandLogo className="size-8" />
             </div>
             <div className="min-w-0">
-              <h2 className="text-xl font-semibold tracking-tight text-fg">StackSprout</h2>
+              <h2 className="text-xl font-semibold tracking-tight text-fg">DeltaSeed</h2>
               <div className="mt-1 flex flex-wrap items-center gap-1.5">
                 <Badge className="font-mono">v{APP_VERSION}</Badge>
                 <Badge className="font-mono">Apache-2.0</Badge>

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 
-from stacksprout.storage.sqlite import SqliteStorage
+from deltaseed.storage.sqlite import SqliteStorage
 
 
 async def test_settings_round_trip_and_optimistic_lock(tmp_path) -> None:
@@ -36,7 +36,7 @@ async def test_api_key_and_usage_round_trip(tmp_path) -> None:
     await storage.init()
     try:
         record = await storage.create_api_key(
-            key_id="k1", name="ci", key_hash="hash-1", prefix="ss_abc",
+            key_id="k1", name="ci", key_hash="hash-1", prefix="ds_abc",
             tenant_id="default", created_by="u1", scopes=["usage:read"],
         )
         assert record["scopes"] == ["usage:read"]

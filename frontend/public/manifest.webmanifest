@@ -1,8 +1,8 @@
 {
   "id": "/",
-  "name": "StackSprout Studio",
-  "short_name": "StackSprout",
-  "description": "Multi-tenant SaaS starter",
+  "name": "DeltaSeed Studio",
+  "short_name": "DeltaSeed",
+  "description": "面向Agent的全栈SAAS平台低代码框架",
   "start_url": "/overview",
   "scope": "/",
   "display": "standalone",
@@ -31,9 +31,9 @@
       "purpose": "maskable"
     },
     {
-      "src": "/stacksprout-logo.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
+      "src": "/deltaseed-logo.png",
+      "sizes": "1024x1024",
+      "type": "image/png",
       "purpose": "any"
     }
   ],

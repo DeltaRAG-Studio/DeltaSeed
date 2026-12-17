@@ -127,7 +127,7 @@ platform administrator, so bind to loopback until that account exists.
 ```bash
 cp .env.example .env
 docker compose up --build              # SQLite, single container
-docker compose --profile postgres up --build
+docker compose -f docker-compose.yml -f compose.postgres.yml --profile postgres up --build
 ```
 
 ## Development

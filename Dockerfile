@@ -26,11 +26,11 @@ WORKDIR /app
 COPY pyproject.toml uv.lock README.md ./
 # Dependency layer only: rebuilds whenever the lockfile changes.
 RUN --mount=type=cache,target=/root/.cache/uv \
-    uv sync --frozen --no-install-project --no-dev
+    uv sync --frozen --no-install-project --no-dev --extra postgres --extra redis
 
 COPY src/ ./src/
 RUN --mount=type=cache,target=/root/.cache/uv \
-    uv sync --frozen --no-dev
+    uv sync --frozen --no-dev --extra postgres --extra redis
 
 ENV PATH="/app/.venv/bin:$PATH" \
     DELTASEED_HOST=0.0.0.0 \
@@ -54,7 +54,7 @@ CMD ["deltaseed-api"]
 
 # --- Stage 4: development ---------------------------------------------------
 FROM application AS development
-RUN --mount=type=cache,target=/root/.cache/uv uv sync --frozen
+RUN --mount=type=cache,target=/root/.cache/uv uv sync --frozen --extra postgres --extra redis
 ENV PATH="/app/.venv/bin:$PATH" DELTASEED_SQLITE_PATH=/app/data/deltaseed.db
 EXPOSE 8000
 CMD ["uvicorn", "deltaseed.interfaces.api:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]

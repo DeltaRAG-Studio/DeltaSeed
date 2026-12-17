@@ -75,7 +75,10 @@ jobs:
           ref: ${{ inputs.ref || github.sha }}
 
       - name: Validate compose files
-        run: docker compose --profile postgres --profile redis config --quiet
+        run: |
+          docker compose config --quiet
+          docker compose -f docker-compose.yml -f compose.postgres.yml -f compose.redis.yml \
+            --profile postgres --profile redis config --quiet
 
       - uses: docker/setup-buildx-action@v3
 
@@ -141,3 +144,39 @@ jobs:
       - name: Container logs on failure
         if: failure()
         run: docker logs --tail 100 deltaseed || true
+
+      - name: Smoke test the PostgreSQL and Redis compose overlays
+        env:
+          DELTASEED_IMAGE: deltaseed:ci
+          DELTASEED_PORT: 18081
+          DELTASEED_BOOTSTRAP_TOKEN: ci-bootstrap-token
+        run: |
+          set -euo pipefail
+          compose=(docker compose --project-name deltaseed-ci
+            -f docker-compose.yml -f compose.postgres.yml -f compose.redis.yml
+            --profile postgres --profile redis)
+          cookies=$(mktemp)
+          cleanup() {
+            if [ "$?" -ne 0 ]; then
+              "${compose[@]}" logs --tail 100 || true
+            fi
+            rm -f "$cookies"
+            "${compose[@]}" down --volumes
+          }
+          trap cleanup EXIT
+          "${compose[@]}" up -d --no-build --wait --wait-timeout 120
+
+          curl -fsS http://127.0.0.1:18081/api/v1/system/health \
+            | python3 -c 'import json,sys; h=json.load(sys.stdin); assert h["initialized"] and h["storage"]=="postgres" and h["cache"]=="redis"'
+
+          "${compose[@]}" exec -T app python -c \
+            'import os, redis; assert redis.Redis.from_url(os.environ["DELTASEED_REDIS_URL"]).ping()'
+
+          curl -fsS -c "$cookies" -X POST http://127.0.0.1:18081/api/v1/auth/register \
+            -H 'Content-Type: application/json' \
+            -H "X-DeltaSeed-Bootstrap-Token: $DELTASEED_BOOTSTRAP_TOKEN" \
+            -d '{"email":"ci@example.com","username":"ci","password":"secret123","accept_terms":true,"terms_version":"v1"}' \
+            | python3 -c 'import json,sys; assert json.load(sys.stdin)["user"]["role"]=="admin"'
+
+          curl -fsS -b "$cookies" http://127.0.0.1:18081/api/v1/usage/summary \
+            | python3 -c 'import json,sys; assert json.load(sys.stdin)["totals"]["events"]==0'

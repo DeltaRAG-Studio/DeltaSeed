@@ -194,6 +194,8 @@ grouped under `Added`, `Changed`, `Deprecated`, `Removed`, `Fixed`, `Security`.
 
 ### Fixed
 
+- Container images include the PostgreSQL and Redis drivers used by the Compose overlays.
+  CI starts both services and verifies administrator signup and usage with the built image.
 - Restored the logo used by the sign-in page, browser icon and offline page.
   Installed app shortcuts now open members, usage, workspace settings and API keys.
 

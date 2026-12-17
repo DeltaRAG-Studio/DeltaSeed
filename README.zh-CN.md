@@ -73,7 +73,7 @@ cd frontend && pnpm install && pnpm dev   # 可选：前端热更新
 ```bash
 cp .env.example .env
 docker compose up --build                 # SQLite，单容器
-docker compose --profile postgres up --build
+docker compose -f docker-compose.yml -f compose.postgres.yml --profile postgres up --build
 ```
 
 ## 开发与发布

@@ -7,7 +7,7 @@ DeltaSeed 为 Agent 和团队提供可部署、可扩展的多租户 SaaS 底座
 - [x] 让同一个运行镜像支持 SQLite 单容器、PostgreSQL 和 Redis 部署。在 CI 中启动真实服务，通过健康检查、首次管理员注册和用量接口验证镜像。
 - [x] 将存储契约测试覆盖到 SQLite 和 PostgreSQL，验证工作区隔离与设置的并发更新。
 - [x] 使用受限的应用角色验证 PostgreSQL 用量记录的行级安全（RLS）。
-- [ ] 验证从已有版本升级并保留数据。
+- [x] 验证从 StackSprout 升级并保留 SQLite 和 PostgreSQL 的账号、工作区、用量、文件与现有 API 密钥。
 - [ ] 从干净环境演练构建 wheel、前端包和部署包，验证校验和、安装及备份恢复。冒烟测试全部通过后发布首个稳定版本。
 
 ## 2. 提供一个可运行的 Agent 模块示例

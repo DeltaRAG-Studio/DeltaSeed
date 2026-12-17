@@ -194,6 +194,8 @@ grouped under `Added`, `Changed`, `Deprecated`, `Removed`, `Fixed`, `Security`.
 
 ### Fixed
 
+- Existing StackSprout `ss_` API keys keep working after an upgrade to DeltaSeed.
+  New keys use `ds_` and existing scopes and revocations continue to apply.
 - Container images include the PostgreSQL and Redis drivers used by the Compose overlays.
   CI starts both services and verifies administrator signup and usage with the built image.
 - Restored the logo used by the sign-in page, browser icon and offline page.

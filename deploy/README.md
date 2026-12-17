@@ -39,6 +39,23 @@ docker compose -f docker-compose.yml -f compose.ghcr.yml up -d
 `compose.ghcr.yml` drops the local build and pulls
 `ghcr.io/deltarag-studio/deltaseed:<tag>`.
 
+## Upgrade from StackSprout
+
+Stop the old application and back up the database, blob directory and `.master.key`
+before pointing DeltaSeed at the existing data. If the deployment supplies a master
+key through the environment, set `DELTASEED_MASTER_KEY` to the same value.
+
+- Change `STACKSPROUT_*` settings to `DELTASEED_*` and rename `stacksprout.yaml`
+  to `deltaseed.yaml` if you use the default configuration filename.
+- For SQLite, set `DELTASEED_SQLITE_PATH` to the existing `stacksprout.db` and
+  keep `DELTASEED_CAS_DIR` pointed at the existing blobs. In Compose, set the path
+  in an override for the `app` service and map `deltaseed-data` to the existing volume.
+- For PostgreSQL, keep the same DSN. With the Compose PostgreSQL overlay, keep the old
+  `POSTGRES_USER`, `POSTGRES_PASSWORD` and `POSTGRES_DB` values, map `deltaseed-db`
+  to the existing PostgreSQL volume and reuse the app data volume for blobs and its key file.
+- Sign in again after switching to DeltaSeed because the session cookie name changed.
+  Existing `ss_` API keys retain their scopes. Newly issued keys use `ds_`.
+
 ## Behind a reverse proxy
 
 `deploy/nginx/deltaseed.conf` terminates TLS and forwards to the app on loopback.

@@ -14,6 +14,7 @@ from typing import Any
 from deltaseed.auth import has_permission
 
 KEY_PREFIX = "ds_"
+_ACCEPTED_KEY_PREFIXES = (KEY_PREFIX, "ss_")
 
 # scope -> human description. Keep this list small and stable: it is the public contract
 # for the API key page and for third-party clients.
@@ -52,7 +53,10 @@ def display_prefix(plaintext: str) -> str:
 
 
 def looks_like_api_key(token: str) -> bool:
-    return token.startswith(KEY_PREFIX) and len(token) >= len(KEY_PREFIX) + 16
+    return any(
+        token.startswith(prefix) and len(token) >= len(prefix) + 16
+        for prefix in _ACCEPTED_KEY_PREFIXES
+    )
 
 
 def normalise_scopes(scopes: list[str]) -> list[str]:

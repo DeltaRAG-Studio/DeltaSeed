@@ -37,7 +37,14 @@ docker compose -f docker-compose.yml -f compose.ghcr.yml up -d
 ```
 
 `compose.ghcr.yml` drops the local build and pulls
-`ghcr.io/deltarag-studio/deltaseed:<tag>`.
+`ghcr.io/deltarag-studio/deltaseed:<tag>`. The deployment archive sets
+`DELTASEED_IMAGE` to its release tag and uses SQLite by default. To run the published
+image with PostgreSQL and Redis, load the overlays explicitly:
+
+```bash
+docker compose -f docker-compose.yml -f compose.ghcr.yml -f compose.postgres.yml \
+  -f compose.redis.yml --profile postgres --profile redis up -d
+```
 
 ## Upgrade from StackSprout
 
@@ -55,6 +62,19 @@ key through the environment, set `DELTASEED_MASTER_KEY` to the same value.
   to the existing PostgreSQL volume and reuse the app data volume for blobs and its key file.
 - Sign in again after switching to DeltaSeed because the session cookie name changed.
   Existing `ss_` API keys retain their scopes. Newly issued keys use `ds_`.
+
+## Backup and restore
+
+Stop application writers before taking a backup that includes both the database and
+blobs. For SQLite, use the SQLite `.backup` command to capture a consistent database
+file. For PostgreSQL, use `pg_dump --format=custom` and restore with `pg_restore
+--exit-on-error` into an empty database. Recreate any configured database roles before
+restoring. Copy the blob directory and `.master.key` from the same backup, or restore
+the original `DELTASEED_MASTER_KEY` value from your secret manager.
+
+Use a separate data directory or database to rehearse recovery. Open the restored
+instance and verify sign-in, a workspace, an existing API key and a stored file
+before switching production traffic.
 
 ## Behind a reverse proxy
 

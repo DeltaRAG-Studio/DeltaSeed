@@ -194,6 +194,8 @@ grouped under `Added`, `Changed`, `Deprecated`, `Removed`, `Fixed`, `Security`.
 
 ### Fixed
 
+- The deployment archive defaults to SQLite and includes the PostgreSQL and Redis
+  overlays for deployments that need them.
 - Existing StackSprout `ss_` API keys keep working after an upgrade to DeltaSeed.
   New keys use `ds_` and existing scopes and revocations continue to apply.
 - Container images include the PostgreSQL and Redis drivers used by the Compose overlays.

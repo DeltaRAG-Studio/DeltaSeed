@@ -125,11 +125,17 @@ jobs:
           RELEASE_TAG: ${{ steps.meta.outputs.tag }}
         run: |
           bundle="$(mktemp -d)"
-          cp docker-compose.yml compose.postgres.yml compose.ghcr.yml "$bundle"
+          trap 'rm -rf "$bundle"' EXIT
+          cp docker-compose.yml compose.postgres.yml compose.redis.yml compose.ghcr.yml "$bundle"
           cp .env.example "$bundle"
           cp -r deploy "$bundle"
-          printf 'DELTASEED_IMAGE=ghcr.io/%s:%s\nDELTASEED_STORAGE_BACKEND=postgres\nCOMPOSE_PROFILES=postgres\n' \
+          printf 'DELTASEED_IMAGE=ghcr.io/%s:%s\n' \
             "${GITHUB_REPOSITORY,,}" "$RELEASE_TAG" > "$bundle/.env"
+          compose=(docker compose --env-file "$bundle/.env"
+            -f "$bundle/docker-compose.yml" -f "$bundle/compose.ghcr.yml")
+          "${compose[@]}" config --quiet
+          "${compose[@]}" -f "$bundle/compose.postgres.yml" -f "$bundle/compose.redis.yml" \
+            --profile postgres --profile redis config --quiet
           tar -czf "dist/deltaseed-deploy-$RELEASE_TAG.tar.gz" -C "$bundle" .
 
       - name: Checksums

@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, Building2, KeyRound, Users } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { api } from "@/api/client";
+import { AgentExampleCard } from "@/components/agent-example/AgentExampleCard";
 import { Badge, Button, Card } from "@/components/ui/primitives";
 import { useI18n } from "@/i18n";
 import { localize } from "@/lib/copy";
@@ -11,6 +12,16 @@ export function OverviewPage() {
   const { locale } = useI18n();
   const navigate = useNavigate();
   const { currentUser, activeTenant, tenants, totalUsers, totalTenants } = useAuthStore();
+  const role = currentUser?.effective_role ?? currentUser?.role;
+  const canRunExample = !!activeTenant && (role === "admin" || role === "member");
+
+  const { data: health } = useQuery({
+    queryKey: ["system-health"],
+    queryFn: () => api.getHealth(),
+    enabled: canRunExample,
+    staleTime: 60_000,
+    retry: false,
+  });
 
   const { data: keys } = useQuery({
     queryKey: ["api-keys", activeTenant?.tenant_id],
@@ -87,6 +98,10 @@ export function OverviewPage() {
           </Button>
         </div>
       </Card>
+
+      {canRunExample && activeTenant && health?.features?.includes("agent_example") && (
+        <AgentExampleCard key={activeTenant.tenant_id} workspaceId={activeTenant.tenant_id} />
+      )}
 
       <Card className="space-y-2 p-5">
         <h2 className="text-sm font-semibold text-fg">

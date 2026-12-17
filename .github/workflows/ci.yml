@@ -166,6 +166,7 @@ jobs:
           DELTASEED_IMAGE: deltaseed:ci
           DELTASEED_PORT: 18081
           DELTASEED_BOOTSTRAP_TOKEN: ci-bootstrap-token
+          DELTASEED_AGENT_EXAMPLE_ENABLED: "true"
         run: |
           set -euo pipefail
           compose=(docker compose --project-name deltaseed-ci
@@ -196,3 +197,12 @@ jobs:
 
           curl -fsS -b "$cookies" http://127.0.0.1:18081/api/v1/usage/summary \
             | python3 -c 'import json,sys; assert json.load(sys.stdin)["totals"]["events"]==0'
+
+          workspace=$(curl -fsS -b "$cookies" http://127.0.0.1:18081/api/v1/auth/status \
+            | python3 -c 'import json,sys; print(json.load(sys.stdin)["active_tenant"]["tenant_id"])')
+          curl -fsS -b "$cookies" -X POST \
+            "http://127.0.0.1:18081/api/v1/workspaces/$workspace/agent-example/text-stats" \
+            -H 'Content-Type: application/json' -d '{"text":"hello\nworld"}' \
+            | python3 -c 'import json,sys; assert json.load(sys.stdin)=={"characters":11,"lines":2}'
+          curl -fsS -b "$cookies" http://127.0.0.1:18081/api/v1/usage/summary \
+            | python3 -c 'import json,sys; t=json.load(sys.stdin)["totals"]; assert t["events"]==1 and t["total_tokens"]==0'

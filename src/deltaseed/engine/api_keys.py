@@ -15,6 +15,7 @@ from deltaseed.auth import has_permission
 
 KEY_PREFIX = "ds_"
 _ACCEPTED_KEY_PREFIXES = (KEY_PREFIX, "ss_")
+AGENT_EXAMPLE_SCOPE = "agent:example"
 
 # scope -> human description. Keep this list small and stable: it is the public contract
 # for the API key page and for third-party clients.
@@ -23,6 +24,7 @@ API_SCOPES: dict[str, str] = {
     "workspace:write": "Create and modify workspace resources.",
     "usage:read": "Read token usage aggregates for the workspace.",
     "chat:use": "Call the chat completion endpoints.",
+    AGENT_EXAMPLE_SCOPE: "Run the optional Agent example tool.",
 }
 
 SCOPE_PERMISSIONS = {
@@ -30,6 +32,7 @@ SCOPE_PERMISSIONS = {
     "workspace:write": "workspace:write",
     "usage:read": "usage:read",
     "chat:use": "chat:use",
+    AGENT_EXAMPLE_SCOPE: "workspace:write",
 }
 
 ALL_SCOPES = frozenset(API_SCOPES)

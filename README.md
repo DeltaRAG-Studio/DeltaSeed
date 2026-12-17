@@ -48,6 +48,7 @@ not enabled is never mounted, so the route genuinely returns 404.
 | `identity` | on by default, `DELTASEED_IDENTITY_ENABLED=0` to remove | Sign-in extras beyond email and password: email verification, password reset, OAuth providers (GitHub, Google, custom OIDC), passkeys, and the terms gate for accounts an OAuth provider created. Each part degrades on its own — password reset answers 404 until SMTP allows it. Platform administrators configure it under Settings → Identity. |
 | `sso` | `DELTASEED_SSO_ENABLED=1` | Enterprise SSO: one OIDC provider per workspace, administrator configuration with test-before-enable, invitation-bound first sign-in, explicit account linking, and a session scoped to that workspace. | 
 | `ai` | `DELTASEED_AI_ENABLED=1` | Conversation storage, an OpenAI-compatible `/api/v1/chat/completions` (streaming and not), usage metering. Ships disabled. |
+| `agent_example` | `DELTASEED_AGENT_EXAMPLE_ENABLED=1` | A local text statistics tool with workspace access, scoped API keys and call metering. Ships disabled. |
 | `billing` | `DELTASEED_BILLING_ENABLED=1` | Stripe Checkout and the hosted Billing Portal per workspace, with a signed webhook as the only writer of a paid plan. Needs both Stripe keys. |
 
 Adding your own takes three steps — create `features/<name>/router.py`, add a config flag,
@@ -59,6 +60,28 @@ DELTASEED_AI_ENABLED=1 DELTASEED_LLM_BASE_URL=https://api.openai.com/v1 \
 DELTASEED_LLM_API_KEY=sk-... deltaseed-api
 curl -s localhost:8000/api/v1/system/health | python3 -m json.tool   # "features": ["ai"]
 ```
+
+### Agent example
+
+Start the app with `DELTASEED_AGENT_EXAMPLE_ENABLED=1`, then sign in as a workspace
+member or administrator. Open **Overview** and run **Agent example**. Each successful
+call records one usage event with zero model tokens. The tool does not store input text
+or contact a model provider.
+
+For programmatic use, create a workspace API key with only `agent:example` in
+**Settings → API keys**. Use that workspace's ID and the new key:
+
+```bash
+curl -fsS "$DELTASEED_URL/api/v1/workspaces/$WORKSPACE_ID/agent-example/text-stats" \
+  -H "Authorization: Bearer $API_KEY" \
+  -H 'Content-Type: application/json' \
+  -d '{"text":"hello\nworld"}'
+```
+
+The result is `{"characters":11,"lines":2}`. Browser calls appear in your personal usage.
+Workspace administrators can see API key calls under **Usage → Workspace**.
+With Compose, set the same feature flag in `.env` and recreate the app service.
+The endpoint returns 404 when the feature is disabled.
 
 ### Enterprise SSO
 

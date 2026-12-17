@@ -29,7 +29,7 @@ SQLite 默认、PostgreSQL 可选（含行级安全）；健康检查、演示�
 
 **可选模块**：靠注册表控制，而不是靠注释说明。`src/deltaseed/features/registry.py`
 声明每个可选能力的配置开关与路由工厂；未启用的模块根本不会挂载，路由是真的 404。
-内置四个模块，只有 `identity` 默认开启：
+只有 `identity` 默认开启：
 
 - `identity`（默认开启，`DELTASEED_IDENTITY_ENABLED=0` 可整体关闭）：邮箱与密码之外的
   登录能力——邮箱验证、密码重置、OAuth 提供方（GitHub、Google、自定义 OIDC）、Passkey，
@@ -40,6 +40,9 @@ SQLite 默认、PostgreSQL 可选（含行级安全）；健康检查、演示�
   企业会话只在该工作区内有效，配置版本一变即失效，且无法进入平台管理。
 - `ai`（`DELTASEED_AI_ENABLED=1`）：会话存储、OpenAI 兼容的
   `/api/v1/chat/completions`（含流式）、用量计量。
+- `agent_example`（`DELTASEED_AGENT_EXAMPLE_ENABLED=1`）：从概览运行文本统计工具，或使用
+  仅授予 `agent:example` 作用域的工作区 API 密钥调用。每次成功调用产生一条用量事件，
+  模型 token 计数为零。启用方法和请求示例见 [Agent 示例](README.md#agent-example)。
 - `billing`（`DELTASEED_BILLING_ENABLED=1`）：每个工作区一个 Stripe 订阅。管理员发起
   Checkout 或托管的 Billing Portal；价格来自配置，客户端只能指定套餐名。带签名的
   webhook 是唯一能改写付费套餐的入口，重投递是空操作，事件也无法把 Stripe 客户

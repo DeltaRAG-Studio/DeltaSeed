@@ -140,6 +140,14 @@ FEATURES: tuple[Feature, ...] = (
         enabled=_billing_enabled,
         tags=("optional", "billing"),
     ),
+    Feature(
+        key="agent_example",
+        title="Agent example",
+        description="Count characters and lines in text and record the call in workspace usage.",
+        router_factory=_load_factory("deltaseed.features.agent_example.router"),
+        enabled=lambda cfg: cfg.agent_example_enabled,
+        tags=("optional", "example"),
+    ),
 )
 
 

@@ -609,6 +609,16 @@ export const api = {
       `/api/v1/usage/summary?days=${days}&scope=${scope}${refreshPricing ? "&refresh_pricing=true" : ""}`,
     ),
 
+  analyzeExampleText: (workspaceId: string, text: string) =>
+    request<{ characters: number; lines: number }>(
+      `/api/v1/workspaces/${encodeURIComponent(workspaceId)}/agent-example/text-stats`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text }),
+      },
+    ),
+
   // API keys
   listApiKeyScopes: (workspaceId: string) => request<ApiKeyScope[]>(workspaceApiKeysPath(workspaceId) + "/scopes"),
   listApiKeys: (workspaceId: string) => request<ApiKeyView[]>(workspaceApiKeysPath(workspaceId)),

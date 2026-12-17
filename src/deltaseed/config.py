@@ -232,6 +232,7 @@ class DeltaSeedConfig(BaseModel):
     identity: IdentityConfig = Field(default_factory=IdentityConfig)
     billing: BillingConfig = Field(default_factory=BillingConfig)
     demo: DemoConfig = Field(default_factory=DemoConfig)
+    agent_example_enabled: bool = False
 
 
 def _env_truthy(value: str | None) -> bool:
@@ -247,6 +248,7 @@ def enforce_demo_config(cfg: DeltaSeedConfig) -> DeltaSeedConfig:
     cfg.auth.default_signup_role = "viewer"
     cfg.sso.enabled = False
     cfg.billing.enabled = False
+    cfg.agent_example_enabled = False
     return cfg
 
 
@@ -304,6 +306,9 @@ def _apply_env_overrides(cfg: DeltaSeedConfig) -> DeltaSeedConfig:
     # Sign-in extras (email verification, password reset, OAuth, passkeys).
     if (v := os.getenv("DELTASEED_IDENTITY_ENABLED")) is not None and v.strip() != "":
         cfg.identity.enabled = _env_truthy(v)
+
+    if (v := os.getenv("DELTASEED_AGENT_EXAMPLE_ENABLED")) is not None and v.strip() != "":
+        cfg.agent_example_enabled = _env_truthy(v)
 
     # Optional AI module.
     if (v := os.getenv("DELTASEED_AI_ENABLED")) is not None and v.strip() != "":

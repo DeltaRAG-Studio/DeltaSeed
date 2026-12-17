@@ -82,8 +82,9 @@ class UsageRecorder:
         ref_id: str = "",
         metadata: dict[str, Any] | None = None,
         created_at: datetime | None = None,
+        count_call: bool = False,
     ) -> None:
-        if prompt_tokens <= 0 and output_tokens <= 0:
+        if prompt_tokens <= 0 and output_tokens <= 0 and not count_call:
             return
         event = {
             "event_id": uuid.uuid4().hex,

@@ -18,6 +18,12 @@ make smoke        # ruff, pytest, typecheck, frontend tests, build, compose vali
 CI runs the same checks plus a container build and a live smoke test. A pull request that
 skips them will fail on `ci.yml`, not on review.
 
+CI also runs the storage contracts against PostgreSQL 17. To run them locally, set
+`DELTASEED_TEST_POSTGRES_DSN` to a disposable database where the test user can create
+schemas and roles, then run `uv run --extra dev pytest -q tests/test_storage_contract.py`.
+Each PostgreSQL test creates and removes its own schema. Without the DSN the SQLite
+contracts still run.
+
 ## Conventions
 
 **Commits** follow [Conventional Commits](https://www.conventionalcommits.org/):

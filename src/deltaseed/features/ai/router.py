@@ -4,14 +4,17 @@ from __future__ import annotations
 
 import json
 import uuid
-from collections.abc import AsyncIterator
+from collections.abc import AsyncGenerator
+from contextlib import aclosing
 from typing import Any, Literal
 
+from anyio import CancelScope
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
+from starlette.types import Send
 
-from deltaseed.engine.usage import estimate_many
+from deltaseed.engine.usage import estimate_many, estimate_tokens
 from deltaseed.features.ai.client import LLMError, complete, list_models, stream
 from deltaseed.features.ai.providers import resolved_model
 from deltaseed.interfaces.deps import RequestAccess
@@ -31,6 +34,27 @@ class CompletionRequest(BaseModel):
 
 class ConversationRequest(BaseModel):
     title: str = Field(default="New chat", max_length=120)
+
+
+class _ChatStreamResponse(StreamingResponse):
+    body_iterator: AsyncGenerator[bytes, None]
+
+    async def stream_response(self, send: Send) -> None:
+        # A disconnect can happen in send(), while the generator is suspended at yield.
+        async with aclosing(self.body_iterator):
+            await super().stream_response(send)
+
+
+def _token_counts(
+    reported: dict[str, int], messages: list[dict[str, Any]], text: str,
+) -> tuple[int, int, bool]:
+    prompt = reported.get("prompt_tokens")
+    output = reported.get("output_tokens")
+    return (
+        estimate_many([message["content"] for message in messages]) if prompt is None else prompt,
+        estimate_tokens(text) if output is None else output,
+        prompt is None or output is None,
+    )
 
 
 def create_router(svc: DeltaSeedService, access: RequestAccess) -> APIRouter:
@@ -106,7 +130,7 @@ def create_router(svc: DeltaSeedService, access: RequestAccess) -> APIRouter:
             ] + messages
 
         if body.stream:
-            return StreamingResponse(
+            return _ChatStreamResponse(
                 _stream_reply(svc, tenant_id, conversation_id, messages, allow_local=allow_local),
                 media_type="text/event-stream",
                 headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
@@ -117,9 +141,9 @@ def create_router(svc: DeltaSeedService, access: RequestAccess) -> APIRouter:
         except LLMError as exc:
             raise HTTPException(status_code=502, detail=str(exc)) from exc
 
-        await _persist(svc, conversation_id, messages[-1], result["content"])
-        prompt_tokens = result["prompt_tokens"] or estimate_many([m["content"] for m in messages])
-        output_tokens = result["output_tokens"] or len(result["content"]) // 4
+        prompt_tokens, output_tokens, estimated = _token_counts(
+            result["usage"], messages, result["content"],
+        )
         await svc.usage.record(
             source="chat.completion",
             provider=cfg.provider,
@@ -128,9 +152,11 @@ def create_router(svc: DeltaSeedService, access: RequestAccess) -> APIRouter:
             tenant_id=tenant_id,
             prompt_tokens=prompt_tokens,
             output_tokens=output_tokens,
-            estimated=result["estimated"],
+            estimated=estimated,
+            count_call=True,
             ref_id=conversation_id or "",
         )
+        await _persist(svc, conversation_id, messages[-1], result["content"])
         return {
             "message": {"role": "assistant", "content": result["content"]},
             "model": result["model"],
@@ -144,37 +170,47 @@ def create_router(svc: DeltaSeedService, access: RequestAccess) -> APIRouter:
         messages: list[dict[str, Any]],
         *,
         allow_local: bool,
-    ) -> AsyncIterator[bytes]:
+    ) -> AsyncGenerator[bytes, None]:
         chunks: list[str] = []
-        usage = {"prompt_tokens": 0, "output_tokens": 0}
+        usage: dict[str, int] = {}
+        error = None
+        upstream = stream(svc.cfg.models.llm, messages, allow_local=allow_local)
         try:
-            async for frame in stream(svc.cfg.models.llm, messages, allow_local=allow_local):
+            async for frame in upstream:
                 if "usage" in frame:
-                    usage = frame["usage"]
+                    usage.update(frame["usage"])
                     continue
                 chunks.append(frame["delta"])
                 yield f"data: {json.dumps({'delta': frame['delta']}, ensure_ascii=False)}\n\n".encode()
         except LLMError as exc:
-            yield f"data: {json.dumps({'error': str(exc)})}\n\n".encode()
-            return
+            error = str(exc)
         finally:
-            text = "".join(chunks)
-            if text:
-                await _persist(svc, conversation_id, messages[-1], text)
-            prompt_tokens = usage["prompt_tokens"] or estimate_many([m["content"] for m in messages])
-            output_tokens = usage["output_tokens"] or len(text) // 4
-            if prompt_tokens or output_tokens:
-                await svc.usage.record(
-                    source="chat.stream",
-                    provider=svc.cfg.models.llm.provider,
-                    model=resolved_model(svc.cfg.models.llm),
-                    operation="chat",
-                    tenant_id=tenant_id,
-                    prompt_tokens=prompt_tokens,
-                    output_tokens=output_tokens,
-                    estimated=not bool(usage["output_tokens"]),
-                    ref_id=conversation_id or "",
-                )
+            # Closing the response cancels its task. Finish accounting for any output
+            # we observed without keeping the model request alive.
+            with CancelScope(shield=True):
+                try:
+                    await upstream.aclose()
+                finally:
+                    if chunks or usage:
+                        prompt_tokens, output_tokens, estimated = _token_counts(
+                            usage, messages, "".join(chunks),
+                        )
+                        await svc.usage.record(
+                            source="chat.stream",
+                            provider=svc.cfg.models.llm.provider,
+                            model=resolved_model(svc.cfg.models.llm),
+                            operation="chat",
+                            tenant_id=tenant_id,
+                            prompt_tokens=prompt_tokens,
+                            output_tokens=output_tokens,
+                            estimated=estimated,
+                            count_call=True,
+                            ref_id=conversation_id or "",
+                        )
+        if error is not None:
+            yield f"data: {json.dumps({'error': error})}\n\n".encode()
+            return
+        await _persist(svc, conversation_id, messages[-1], "".join(chunks))
         yield b"data: [DONE]\n\n"
 
     return router

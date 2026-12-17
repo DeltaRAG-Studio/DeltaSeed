@@ -22,6 +22,20 @@ jobs:
   backend:
     name: Backend lint & tests
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: contract
+          POSTGRES_PASSWORD: contract
+          POSTGRES_DB: contract
+        ports:
+          - 5432/tcp
+        options: >-
+          --health-cmd "pg_isready -U contract -d contract"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 15
     steps:
       - uses: actions/checkout@v7
         with:
@@ -39,6 +53,8 @@ jobs:
         run: uv run ruff check src/ tests/
 
       - name: Test
+        env:
+          DELTASEED_TEST_POSTGRES_DSN: postgresql://contract:contract@127.0.0.1:${{ job.services.postgres.ports[5432] }}/contract
         run: uv run pytest -q tests/
 
   frontend:
@@ -75,7 +91,10 @@ jobs:
           ref: ${{ inputs.ref || github.sha }}
 
       - name: Validate compose files
-        run: docker compose --profile postgres --profile redis config --quiet
+        run: |
+          docker compose config --quiet
+          docker compose -f docker-compose.yml -f compose.postgres.yml -f compose.redis.yml \
+            -f compose.replicas.yml --profile postgres --profile redis config --quiet
 
       - uses: docker/setup-buildx-action@v3
 
@@ -141,3 +160,62 @@ jobs:
       - name: Container logs on failure
         if: failure()
         run: docker logs --tail 100 deltaseed || true
+
+      - name: Smoke test two Compose replicas with PostgreSQL and Redis
+        env:
+          DELTASEED_IMAGE: deltaseed:ci
+          DELTASEED_BOOTSTRAP_TOKEN: ci-bootstrap-token
+          DELTASEED_MASTER_KEY: ci-local-master-key
+          DELTASEED_AGENT_EXAMPLE_ENABLED: "true"
+        run: |
+          set -euo pipefail
+          compose=(docker compose --project-name deltaseed-ci
+            -f docker-compose.yml -f compose.postgres.yml -f compose.redis.yml
+            -f compose.replicas.yml --profile postgres --profile redis)
+          cookies=$(mktemp)
+          cleanup() {
+            if [ "$?" -ne 0 ]; then
+              "${compose[@]}" logs --tail 100 || true
+            fi
+            rm -f "$cookies"
+            "${compose[@]}" down --volumes
+          }
+          trap cleanup EXIT
+          "${compose[@]}" up -d --no-build --wait --wait-timeout 120 --scale app=1
+          primary="http://$("${compose[@]}" port --index 1 app 8000)"
+
+          curl -fsS "$primary/api/v1/system/health" \
+            | python3 -c 'import json,sys; h=json.load(sys.stdin); assert h["initialized"] and h["storage"]=="postgres" and h["cache"]=="redis"'
+
+          "${compose[@]}" exec -T app python -c \
+            'import os, redis; assert redis.Redis.from_url(os.environ["DELTASEED_REDIS_URL"]).ping()'
+
+          curl -fsS -c "$cookies" -X POST "$primary/api/v1/auth/register" \
+            -H 'Content-Type: application/json' \
+            -H "X-DeltaSeed-Bootstrap-Token: $DELTASEED_BOOTSTRAP_TOKEN" \
+            -d '{"email":"ci@example.com","username":"ci","password":"secret123","accept_terms":true,"terms_version":"v1"}' \
+            | python3 -c 'import json,sys; assert json.load(sys.stdin)["user"]["role"]=="admin"'
+
+          curl -fsS -b "$cookies" "$primary/api/v1/usage/summary" \
+            | python3 -c 'import json,sys; assert json.load(sys.stdin)["totals"]["events"]==0'
+
+          workspace=$(curl -fsS -b "$cookies" "$primary/api/v1/auth/status" \
+            | python3 -c 'import json,sys; print(json.load(sys.stdin)["active_tenant"]["tenant_id"])')
+          curl -fsS -b "$cookies" -X POST \
+            "$primary/api/v1/workspaces/$workspace/agent-example/text-stats" \
+            -H 'Content-Type: application/json' -d '{"text":"hello\nworld"}' \
+            | python3 -c 'import json,sys; assert json.load(sys.stdin)=={"characters":11,"lines":2}'
+
+          png='iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a0uUAAAAASUVORK5CYII='
+          avatar=$(printf '%s' "$png" | base64 --decode \
+            | curl -fsS -b "$cookies" -F 'file=@-;filename=avatar.png;type=image/png' \
+              "$primary/api/v1/auth/profile/avatar" \
+            | python3 -c 'import json,sys; print(json.load(sys.stdin)["avatar_url"])')
+
+          "${compose[@]}" up -d --no-build --wait --wait-timeout 120 --scale app=2
+          secondary="http://$("${compose[@]}" port --index 2 app 8000)"
+          test "$secondary" != "$primary"
+          curl -fsS -b "$cookies" "$secondary/api/v1/usage/summary" \
+            | python3 -c 'import json,sys; t=json.load(sys.stdin)["totals"]; assert t["events"]==1 and t["total_tokens"]==0'
+          received=$(curl -fsS -b "$cookies" "$secondary$avatar" | base64 --wrap=0)
+          test "$received" = "$png"

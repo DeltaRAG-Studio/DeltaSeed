@@ -14,7 +14,7 @@ Two things are deliberate:
 from __future__ import annotations
 
 import json
-from collections.abc import AsyncIterator
+from collections.abc import AsyncGenerator
 from typing import Any
 from urllib.parse import urlparse
 
@@ -87,9 +87,17 @@ def _payload(cfg: LLMModelConfig, messages: list[dict[str, Any]], *, stream: boo
     return payload
 
 
-def _usage(body: dict[str, Any]) -> tuple[int, int]:
-    usage = body.get("usage") or {}
-    return int(usage.get("prompt_tokens") or 0), int(usage.get("completion_tokens") or 0)
+def _usage(body: dict[str, Any]) -> dict[str, int]:
+    usage = body.get("usage")
+    if not isinstance(usage, dict):
+        return {}
+    return {
+        local_key: count
+        for local_key, provider_key in (
+            ("prompt_tokens", "prompt_tokens"), ("output_tokens", "completion_tokens"),
+        )
+        if type(count := usage.get(provider_key)) is int and count >= 0
+    }
 
 
 def _upstream_error(status: int, detail: str) -> LLMError:
@@ -107,60 +115,59 @@ async def complete(
 ) -> dict[str, Any]:
     endpoint = _endpoint(cfg, "chat/completions")
     await _guard_endpoint(endpoint, allow_local=allow_local)
-    async with httpx.AsyncClient(timeout=cfg.timeout_seconds, trust_env=False) as client:
-        res = await client.post(endpoint, headers=_headers(cfg), json=_payload(cfg, messages, stream=False))
-        if res.status_code >= 400:
-            raise _upstream_error(res.status_code, res.text)
-        body = res.json()
+    try:
+        async with httpx.AsyncClient(timeout=cfg.timeout_seconds, trust_env=False) as client:
+            res = await client.post(
+                endpoint, headers=_headers(cfg), json=_payload(cfg, messages, stream=False),
+            )
+    except httpx.TransportError as exc:
+        raise LLMError("The connection to the model provider failed.") from exc
+
+    if res.status_code >= 400:
+        raise _upstream_error(res.status_code, res.text)
+    body = res.json()
 
     choice = (body.get("choices") or [{}])[0].get("message") or {}
-    prompt_tokens, output_tokens = _usage(body)
     return {
         "content": choice.get("content") or "",
         "model": body.get("model") or resolved_model(cfg),
-        "prompt_tokens": prompt_tokens,
-        "output_tokens": output_tokens,
-        "estimated": not bool(body.get("usage")),
+        "usage": _usage(body),
     }
 
 
 async def stream(
     cfg: LLMModelConfig, messages: list[dict[str, Any]], *, allow_local: bool = False
-) -> AsyncIterator[dict[str, Any]]:
+) -> AsyncGenerator[dict[str, Any], None]:
     """Yield ``{"delta": str}`` chunks and a final ``{"usage": {...}}`` frame."""
     endpoint = _endpoint(cfg, "chat/completions")
     await _guard_endpoint(endpoint, allow_local=allow_local)
-    async with (
-        httpx.AsyncClient(timeout=cfg.timeout_seconds, trust_env=False) as client,
-        client.stream(
-            "POST", endpoint, headers=_headers(cfg), json=_payload(cfg, messages, stream=True)
-        ) as res,
-    ):
-        if res.status_code >= 400:
-            detail = (await res.aread()).decode("utf-8", "ignore")
-            raise _upstream_error(res.status_code, detail)
-        async for line in res.aiter_lines():
-            if not line or not line.startswith("data:"):
-                continue
-            data = line[5:].strip()
-            if data == "[DONE]":
-                break
-            try:
-                frame = json.loads(data)
-            except json.JSONDecodeError:
-                continue
-            if usage := frame.get("usage"):
-                yield {
-                    "usage": {
-                        "prompt_tokens": int(usage.get("prompt_tokens") or 0),
-                        "output_tokens": int(usage.get("completion_tokens") or 0),
-                        "estimated": False,
-                    }
-                }
-                continue
-            choice = (frame.get("choices") or [{}])[0].get("delta") or {}
-            if text := choice.get("content"):
-                yield {"delta": text}
+    try:
+        async with (
+            httpx.AsyncClient(timeout=cfg.timeout_seconds, trust_env=False) as client,
+            client.stream(
+                "POST", endpoint, headers=_headers(cfg), json=_payload(cfg, messages, stream=True),
+            ) as res,
+        ):
+            if res.status_code >= 400:
+                detail = (await res.aread()).decode("utf-8", "ignore")
+                raise _upstream_error(res.status_code, detail)
+            async for line in res.aiter_lines():
+                if not line or not line.startswith("data:"):
+                    continue
+                data = line[5:].strip()
+                if data == "[DONE]":
+                    break
+                try:
+                    frame = json.loads(data)
+                except json.JSONDecodeError:
+                    continue
+                if usage := _usage(frame):
+                    yield {"usage": usage}
+                choice = (frame.get("choices") or [{}])[0].get("delta") or {}
+                if text := choice.get("content"):
+                    yield {"delta": text}
+    except httpx.TransportError as exc:
+        raise LLMError("The connection to the model provider failed.") from exc
 
 
 async def list_models(cfg: LLMModelConfig, *, allow_local: bool = False) -> list[str]:

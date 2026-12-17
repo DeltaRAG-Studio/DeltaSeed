@@ -8,6 +8,7 @@ from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 
 from deltaseed.engine.api_keys import (
+    AGENT_EXAMPLE_SCOPE,
     API_SCOPES,
     LEGACY_WILDCARD_SCOPES,
     WILDCARD_SCOPE,
@@ -26,6 +27,9 @@ class CreateApiKeyRequest(BaseModel):
 
 def create_router(svc: DeltaSeedService, access: RequestAccess) -> APIRouter:
     router = APIRouter()
+    supported_scopes = dict(API_SCOPES)
+    if not svc.cfg.agent_example_enabled:
+        supported_scopes.pop(AGENT_EXAMPLE_SCOPE)
 
     async def workspace_user(request: Request, workspace_id: str | None) -> tuple[str, dict[str, Any]]:
         return await access.require_workspace_permission(request, workspace_id, "workspace:read")
@@ -42,7 +46,7 @@ def create_router(svc: DeltaSeedService, access: RequestAccess) -> APIRouter:
         tenant_id, user = await workspace_user(request, workspace_id)
         return [
             {"scope": scope, "description": description}
-            for scope, description in API_SCOPES.items()
+            for scope, description in supported_scopes.items()
             if account_allows_scope(user, scope) and not await tool_scope_denied(svc, tenant_id, scope)
         ]
 
@@ -60,7 +64,7 @@ def create_router(svc: DeltaSeedService, access: RequestAccess) -> APIRouter:
         scopes = {scope.strip() for scope in body.scopes if scope.strip()}
         if WILDCARD_SCOPE in scopes and (workspace_id is not None or user["role"] != "admin"):
             raise HTTPException(status_code=400, detail="Select explicit scopes for a workspace API key.")
-        if scopes - API_SCOPES.keys() - {WILDCARD_SCOPE}:
+        if scopes - supported_scopes.keys() - {WILDCARD_SCOPE}:
             raise HTTPException(status_code=400, detail="Unknown API key scope.")
         granted = LEGACY_WILDCARD_SCOPES if WILDCARD_SCOPE in scopes else scopes
         for scope in granted:

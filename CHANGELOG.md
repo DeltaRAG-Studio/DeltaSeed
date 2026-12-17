@@ -12,6 +12,10 @@ grouped under `Added`, `Changed`, `Deprecated`, `Removed`, `Fixed`, `Security`.
 
 ### Added
 
+- Added a Compose overlay and deployment guidance for single-host replicas, rolling
+  upgrades and rollback with shared PostgreSQL, Redis and blob storage.
+- Added an opt-in Agent example that counts text characters and lines on the Overview page
+  and through a scoped API endpoint. Calls appear in workspace usage without model tokens.
 - Usage now exports all recorded days in the selected scope and period as CSV.
   Breakdowns expand beyond eight rows. Refresh keeps the selected filters and
   flags stale results if the request fails.
@@ -194,6 +198,16 @@ grouped under `Added`, `Changed`, `Deprecated`, `Removed`, `Fixed`, `Security`.
 
 ### Fixed
 
+- Chat usage preserves provider-reported zeros and counts observed streaming output
+  even after a disconnect. Failed streams without output or reported usage add no event.
+- Delayed Stripe subscription webhooks no longer overwrite a newer plan or restore
+  a subscription that has already ended.
+- The deployment archive defaults to SQLite and includes the PostgreSQL and Redis
+  overlays for deployments that need them.
+- Existing StackSprout `ss_` API keys keep working after an upgrade to DeltaSeed.
+  New keys use `ds_` and existing scopes and revocations continue to apply.
+- Container images include the PostgreSQL and Redis drivers used by the Compose overlays.
+  CI starts both services and verifies administrator signup and usage with the built image.
 - Restored the logo used by the sign-in page, browser icon and offline page.
   Installed app shortcuts now open members, usage, workspace settings and API keys.
 

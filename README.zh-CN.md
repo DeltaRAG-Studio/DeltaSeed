@@ -29,7 +29,7 @@ SQLite 默认、PostgreSQL 可选（含行级安全）；健康检查、演示�
 
 **可选模块**：靠注册表控制，而不是靠注释说明。`src/deltaseed/features/registry.py`
 声明每个可选能力的配置开关与路由工厂；未启用的模块根本不会挂载，路由是真的 404。
-内置四个模块，只有 `identity` 默认开启：
+只有 `identity` 默认开启：
 
 - `identity`（默认开启，`DELTASEED_IDENTITY_ENABLED=0` 可整体关闭）：邮箱与密码之外的
   登录能力——邮箱验证、密码重置、OAuth 提供方（GitHub、Google、自定义 OIDC）、Passkey，
@@ -40,6 +40,9 @@ SQLite 默认、PostgreSQL 可选（含行级安全）；健康检查、演示�
   企业会话只在该工作区内有效，配置版本一变即失效，且无法进入平台管理。
 - `ai`（`DELTASEED_AI_ENABLED=1`）：会话存储、OpenAI 兼容的
   `/api/v1/chat/completions`（含流式）、用量计量。
+- `agent_example`（`DELTASEED_AGENT_EXAMPLE_ENABLED=1`）：从概览运行文本统计工具，或使用
+  仅授予 `agent:example` 作用域的工作区 API 密钥调用。每次成功调用产生一条用量事件，
+  模型 token 计数为零。启用方法和请求示例见 [Agent 示例](README.md#agent-example)。
 - `billing`（`DELTASEED_BILLING_ENABLED=1`）：每个工作区一个 Stripe 订阅。管理员发起
   Checkout 或托管的 Billing Portal；价格来自配置，客户端只能指定套餐名。带签名的
   webhook 是唯一能改写付费套餐的入口，重投递是空操作，事件也无法把 Stripe 客户
@@ -52,11 +55,17 @@ SSO 需要知道 IdP 回调的源站：`DELTASEED_PUBLIC_BASE_URL=https://app.ex
 `DELTASEED_SSO_REQUIRED_PLAN`（默认 `enterprise`）决定哪些套餐可用 SSO，
 置空表示所有套餐都可用。
 
+对话用量优先采用模型服务上报的 token 数，包括零值。缺失的计数按请求上下文和已生成文本估算。
+流式响应中断时，已收到输出或上报用量的请求会留下用量事件；此前失败的请求不会计入。
+只有完整的回合会写入对话历史。重试会发起新的模型调用，两次都产生输出时分别计量。
+用量页面和每日 CSV 使用相同的工作区、用户范围和 UTC 日期区间。
+
 计费需要 `DELTASEED_STRIPE_SECRET_KEY`、`DELTASEED_STRIPE_WEBHOOK_SECRET`、
 `DELTASEED_STRIPE_PRICES`（如 `team=price_123,enterprise=price_456`）以及同一个
 `DELTASEED_PUBLIC_BASE_URL`；把 Stripe 的 webhook 指向
 `POST /api/v1/billing/webhook`。订阅生效即授予对应套餐，订阅终止则回落到
-`DELTASEED_BILLING_FREE_PLAN`（默认 `personal`）。
+`DELTASEED_BILLING_FREE_PLAN`（默认 `personal`）。安排在账期末取消时，订阅结束前仍保留
+付费套餐。近期重复投递会去重，迟到的旧订阅事件也不会覆盖已记录的较新状态。
 
 ## 快速开始
 
@@ -73,10 +82,12 @@ cd frontend && pnpm install && pnpm dev   # 可选：前端热更新
 ```bash
 cp .env.example .env
 docker compose up --build                 # SQLite，单容器
-docker compose --profile postgres up --build
+docker compose -f docker-compose.yml -f compose.postgres.yml --profile postgres up --build
 ```
 
 ## 开发与发布
+
+开发里程碑与验收标准见[项目路线图](ROADMAP.md)。
 
 ```bash
 make install          # 按锁文件安装后端与前端依赖

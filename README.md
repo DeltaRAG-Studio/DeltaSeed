@@ -48,6 +48,7 @@ not enabled is never mounted, so the route genuinely returns 404.
 | `identity` | on by default, `DELTASEED_IDENTITY_ENABLED=0` to remove | Sign-in extras beyond email and password: email verification, password reset, OAuth providers (GitHub, Google, custom OIDC), passkeys, and the terms gate for accounts an OAuth provider created. Each part degrades on its own — password reset answers 404 until SMTP allows it. Platform administrators configure it under Settings → Identity. |
 | `sso` | `DELTASEED_SSO_ENABLED=1` | Enterprise SSO: one OIDC provider per workspace, administrator configuration with test-before-enable, invitation-bound first sign-in, explicit account linking, and a session scoped to that workspace. | 
 | `ai` | `DELTASEED_AI_ENABLED=1` | Conversation storage, an OpenAI-compatible `/api/v1/chat/completions` (streaming and not), usage metering. Ships disabled. |
+| `agent_example` | `DELTASEED_AGENT_EXAMPLE_ENABLED=1` | A local text statistics tool with workspace access, scoped API keys and call metering. Ships disabled. |
 | `billing` | `DELTASEED_BILLING_ENABLED=1` | Stripe Checkout and the hosted Billing Portal per workspace, with a signed webhook as the only writer of a paid plan. Needs both Stripe keys. |
 
 Adding your own takes three steps — create `features/<name>/router.py`, add a config flag,
@@ -59,6 +60,40 @@ DELTASEED_AI_ENABLED=1 DELTASEED_LLM_BASE_URL=https://api.openai.com/v1 \
 DELTASEED_LLM_API_KEY=sk-... deltaseed-api
 curl -s localhost:8000/api/v1/system/health | python3 -m json.tool   # "features": ["ai"]
 ```
+
+### Agent example
+
+Start the app with `DELTASEED_AGENT_EXAMPLE_ENABLED=1`, then sign in as a workspace
+member or administrator. Open **Overview** and run **Agent example**. Each successful
+call records one usage event with zero model tokens. The tool does not store input text
+or contact a model provider.
+
+For programmatic use, create a workspace API key with only `agent:example` in
+**Settings → API keys**. Use that workspace's ID and the new key:
+
+```bash
+curl -fsS "$DELTASEED_URL/api/v1/workspaces/$WORKSPACE_ID/agent-example/text-stats" \
+  -H "Authorization: Bearer $API_KEY" \
+  -H 'Content-Type: application/json' \
+  -d '{"text":"hello\nworld"}'
+```
+
+The result is `{"characters":11,"lines":2}`. Browser calls appear in your personal usage.
+Workspace administrators can see API key calls under **Usage → Workspace**.
+With Compose, set the same feature flag in `.env` and recreate the app service.
+The endpoint returns 404 when the feature is disabled.
+
+### Chat usage and retries
+
+Usage prefers provider-reported token counts, including zeros. Missing counts are
+estimated from the submitted context and the generated text. An interrupted stream is
+recorded when DeltaSeed observed output or received provider usage. A stream that
+fails before either of those signals adds no usage event. Only completed turns are
+added to conversation history.
+
+Each retry makes a new provider call. If both attempts generate output, both appear
+in usage. The usage page and its daily CSV share the same workspace, actor and UTC
+date range.
 
 ### Enterprise SSO
 
@@ -103,8 +138,10 @@ hosted Billing Portal. The price comes from `DELTASEED_STRIPE_PRICES`, never fro
 client. The signed webhook is the only writer of a paid plan: an `active` or `trialing`
 subscription grants the mapped plan, `canceled` / `unpaid` / `incomplete_expired` falls
 back to `DELTASEED_BILLING_FREE_PLAN` (default `personal`), and `past_due` keeps the
-plan while Stripe retries the card. Redelivery is a no-op, and an event can never move a
-Stripe customer to another workspace.
+plan while Stripe retries the card. A cancellation scheduled for the end of the billing
+period keeps the plan until the subscription ends. Recent event IDs are deduplicated,
+and delayed subscription snapshots cannot overwrite a newer recorded plan. Stripe
+customers stay bound to their original workspace.
 
 
 ## Quick start
@@ -127,10 +164,12 @@ platform administrator, so bind to loopback until that account exists.
 ```bash
 cp .env.example .env
 docker compose up --build              # SQLite, single container
-docker compose --profile postgres up --build
+docker compose -f docker-compose.yml -f compose.postgres.yml --profile postgres up --build
 ```
 
 ## Development
+
+See the [project roadmap](ROADMAP.md) for milestones and acceptance criteria.
 
 ```bash
 make install          # uv sync + pnpm install, both from lockfiles

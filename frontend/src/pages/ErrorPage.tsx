@@ -121,7 +121,7 @@ export function ErrorPage({
               className="inline-flex items-center gap-2 text-xs font-semibold tracking-tight text-fg hover:opacity-80 cursor-pointer"
             >
               <BrandLogo className="h-5 w-5" />
-              <span>StackSprout Studio</span>
+              <span>DeltaSeed Studio</span>
             </button>
             <Badge className="font-mono text-[10px]">HTTP {status}</Badge>
           </div>

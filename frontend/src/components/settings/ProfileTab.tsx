@@ -1,0 +1,407 @@
+import { useMutation } from "@tanstack/react-query";
+import { Eye, EyeOff, KeyRound, Loader2, Save, ShieldCheck, User } from "lucide-react";
+import { useEffect, useState } from "react";
+import { toast } from "sonner";
+import { api } from "@/api/client";
+import { Switch } from "@/components/ui/Switch";
+import { Badge, Button, Input } from "@/components/ui/primitives";
+import { useI18n } from "@/i18n";
+import { useAuthStore } from "@/stores/authStore";
+
+import { ProfileAvatarEditor } from "./ProfileAvatarEditor";
+
+/**
+ * Personal account settings: identity and avatar, password, and what the current
+ * session may do. Sign-in methods that the deployment does not ship (OAuth
+ * providers, passkeys) are deliberately absent — add a section here when the
+ * backend grows the routes.
+ */
+export function ProfileTab() {
+  const { t } = useI18n();
+  const {
+    currentUser,
+    activeTenant,
+    demoMode,
+    minPasswordLength,
+    refresh: refreshAuth,
+  } = useAuthStore();
+
+  const [username, setUsername] = useState("");
+  const [title, setTitle] = useState("");
+  const [bio, setBio] = useState("");
+  const [avatarColor, setAvatarColor] = useState("#18181b");
+  const [profilePublic, setProfilePublic] = useState(false);
+  const [peopleBusy, setPeopleBusy] = useState(false);
+
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [revokeOthers, setRevokeOthers] = useState(false);
+  const [showPw, setShowPw] = useState(false);
+
+  useEffect(() => {
+    if (!currentUser) return;
+    setUsername(currentUser.username || "");
+    setTitle(currentUser.title || "");
+    setBio(currentUser.bio || "");
+    setAvatarColor(currentUser.avatar_color || "#18181b");
+    setProfilePublic(currentUser.profile_visibility === "public");
+  }, [currentUser]);
+
+  const updateProfileMutation = useMutation({
+    mutationFn: (payload: {
+      username?: string;
+      title?: string;
+      bio?: string;
+      avatar_color?: string;
+      avatar_url?: string;
+      profile_visibility?: "public" | "private";
+    }) => api.updateProfile(payload),
+    onSuccess: async () => {
+      await refreshAuth();
+      toast.success(t("profile.savedToast"));
+    },
+    onError: (err: Error) => toast.error(err.message),
+  });
+
+  const uploadAvatarMutation = useMutation({
+    mutationFn: (file: File) => api.uploadAvatar(file),
+    onSuccess: async () => {
+      await refreshAuth();
+      toast.success(t("profile.avatarUpdated"));
+    },
+    onError: (err: Error) => toast.error(err.message),
+  });
+
+  const changePasswordMutation = useMutation({
+    mutationFn: () =>
+      api.changePassword({
+        current_password: currentPassword,
+        new_password: newPassword,
+        revoke_other_sessions: revokeOthers,
+      }),
+    onSuccess: (res) => {
+      setCurrentPassword("");
+      setNewPassword("");
+      setConfirmPassword("");
+      setRevokeOthers(false);
+      toast.success(
+        res.revoked_sessions > 0
+          ? t("profile.passwordChangedRevoked", { count: res.revoked_sessions })
+          : t("profile.passwordChanged"),
+      );
+    },
+    onError: (err: Error) => toast.error(err.message),
+  });
+
+  if (!currentUser) {
+    return (
+      <div className="rounded-xl border border-dashed border-hairline px-6 py-10 text-center text-xs text-fg-muted">
+        {t("profile.notSignedIn")}
+      </div>
+    );
+  }
+
+  if (currentUser.sso_workspace_id && activeTenant) {
+    return (
+      <div className="space-y-4">
+        <p className="rounded-xl border border-hairline px-4 py-3 text-sm text-fg-secondary">
+          {t("sso.sessionScope")}
+        </p>
+      </div>
+    );
+  }
+
+  const effectiveRole = currentUser.effective_role ?? currentUser.role;
+  const profileDirty =
+    username.trim() !== currentUser.username ||
+    title.trim() !== (currentUser.title || "") ||
+    bio.trim() !== (currentUser.bio || "") ||
+    avatarColor !== (currentUser.avatar_color || "#18181b") ||
+    profilePublic !== (currentUser.profile_visibility === "public");
+
+  return (
+    <div className="flex flex-col gap-6 divide-y divide-hairline">
+      {demoMode && (
+        <div className="rounded-xl border border-delta-reused/30 bg-delta-reused/[0.06] px-4 py-3 text-xs text-fg-secondary">
+          {t("demo.profileReadOnly")}
+        </div>
+      )}
+      {/* Section 1: Identity & Avatar */}
+      <section className={demoMode ? "pointer-events-none select-none space-y-5 opacity-70" : "space-y-5"}>
+        <div>
+          <h2 className="text-sm font-semibold text-fg flex items-center gap-1.5">
+            <User className="h-4 w-4 text-fg-muted" />
+            {t("profile.title")}
+          </h2>
+          <p className="mt-0.5 text-xs text-fg-muted">{t("profile.subtitle")}</p>
+        </div>
+
+        <ProfileAvatarEditor
+          username={username}
+          avatarUrl={currentUser.avatar_url}
+          color={avatarColor}
+          busy={uploadAvatarMutation.isPending || updateProfileMutation.isPending}
+          uploading={uploadAvatarMutation.isPending}
+          onUpload={(file) => uploadAvatarMutation.mutate(file)}
+          onRemove={() => updateProfileMutation.mutate({ avatar_url: "" })}
+          onColorChange={setAvatarColor}
+        />
+
+        {/* Profile Form */}
+        <form
+          id="profile-settings-form"
+          className="space-y-4 max-w-2xl"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (username.trim().length < 2) {
+              toast.error(t("profile.usernameTooShort"));
+              return;
+            }
+            updateProfileMutation.mutate({
+              username: username.trim(),
+              title: title.trim(),
+              bio: bio.trim(),
+              avatar_color: avatarColor,
+              profile_visibility: profilePublic ? "public" : "private",
+            });
+          }}
+        >
+          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <label className="text-xs font-medium text-fg-secondary">
+                {t("auth.username")}
+              </label>
+              <Input
+                required
+                minLength={2}
+                maxLength={48}
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="text-xs font-medium text-fg-secondary">
+                {t("profile.jobTitle")}
+              </label>
+              <Input
+                maxLength={64}
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder={t("profile.jobTitlePlaceholder")}
+              />
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <label className="text-xs font-medium text-fg-secondary">{t("auth.email")}</label>
+            <Input value={currentUser.email} disabled className="opacity-70" />
+          </div>
+
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between">
+              <label className="text-xs font-medium text-fg-secondary">{t("profile.bio")}</label>
+              <span className="font-mono text-[10.5px] text-fg-muted">{bio.length}/280</span>
+            </div>
+            <textarea
+              rows={3}
+              maxLength={280}
+              value={bio}
+              onChange={(e) => setBio(e.target.value)}
+              placeholder={t("profile.bioPlaceholder")}
+              className="w-full rounded-md border border-hairline bg-canvas px-3 py-2 text-[13px] text-fg placeholder:text-fg-muted focus:border-hairline-strong focus:outline-none focus:ring-2 focus:ring-fg/10 resize-none"
+            />
+          </div>
+
+          <label className="flex items-start gap-2 text-xs text-fg-secondary">
+            <Switch
+              checked={profilePublic}
+              onChange={(e) => setProfilePublic(e.target.checked)}
+              className="mt-0.5"
+            />
+            <span>
+              <span className="font-medium text-fg">{t("profile.visibility")}</span>
+              <span className="mt-0.5 block text-[11px] leading-relaxed text-fg-muted">
+                {t("profile.visibilityHint")}
+              </span>
+            </span>
+          </label>
+
+          <label className="flex items-start gap-2 text-xs text-fg-secondary">
+            <Switch
+              checked={currentUser.people_enabled !== false}
+              disabled={peopleBusy}
+              onChange={(event) => {
+                const next = event.target.checked;
+                setPeopleBusy(true);
+                api
+                  .updateProfile({ people_enabled: next })
+                  .then(() => refreshAuth())
+                  .catch((err: Error) => toast.error(err.message))
+                  .finally(() => setPeopleBusy(false));
+              }}
+              className="mt-0.5"
+            />
+            <span>
+              <span className="font-medium text-fg">{t("profile.peopleEnabled")}</span>
+              <span className="mt-0.5 block text-[11px] leading-relaxed text-fg-muted">
+                {t("profile.peopleEnabledHint")}
+              </span>
+            </span>
+          </label>
+
+          <div className="flex items-center gap-2 pt-1">
+            <Button
+              type="submit"
+              variant="primary"
+              size="sm"
+              disabled={!profileDirty || updateProfileMutation.isPending || uploadAvatarMutation.isPending}
+            >
+              {updateProfileMutation.isPending ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Save className="h-3.5 w-3.5" />
+              )}
+              {t("profile.saveBtn")}
+            </Button>
+          </div>
+        </form>
+      </section>
+
+      {/* Section 2: Password Security */}
+      <section className={demoMode ? "pointer-events-none select-none pt-6 space-y-4 opacity-55" : "pt-6 space-y-4"}>
+        <div>
+          <h2 className="text-sm font-semibold text-fg flex items-center gap-1.5">
+            <KeyRound className="h-4 w-4 text-fg-muted" />
+            {t("profile.passwordTitle")}
+          </h2>
+          <p className="mt-0.5 text-xs text-fg-muted">{t("profile.passwordSub")}</p>
+        </div>
+
+        <form
+          className="space-y-3.5 max-w-md"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (newPassword.length < minPasswordLength) {
+              toast.error(t("auth.passwordTooShort", { min: minPasswordLength }));
+              return;
+            }
+            if (newPassword !== confirmPassword) {
+              toast.error(t("auth.passwordMismatch"));
+              return;
+            }
+            changePasswordMutation.mutate();
+          }}
+        >
+          <div className="space-y-1.5">
+            <label className="text-xs font-medium text-fg-secondary">
+              {t("profile.currentPassword")}
+            </label>
+            <div className="relative">
+              <Input
+                required
+                type={showPw ? "text" : "password"}
+                autoComplete="current-password"
+                value={currentPassword}
+                onChange={(e) => setCurrentPassword(e.target.value)}
+                className="pr-9"
+              />
+              <button
+                type="button"
+                aria-label={showPw ? "Hide password" : "Show password"}
+                onClick={() => setShowPw((v) => !v)}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-fg-muted hover:text-fg cursor-pointer"
+              >
+                {showPw ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+              </button>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <label className="text-xs font-medium text-fg-secondary">
+                {t("profile.newPassword")}
+              </label>
+              <Input
+                required
+                minLength={minPasswordLength}
+                type={showPw ? "text" : "password"}
+                autoComplete="new-password"
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+              />
+            </div>
+            <div className="space-y-1.5">
+              <label className="text-xs font-medium text-fg-secondary">
+                {t("auth.confirmPassword")}
+              </label>
+              <Input
+                required
+                minLength={minPasswordLength}
+                type={showPw ? "text" : "password"}
+                autoComplete="new-password"
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+              />
+            </div>
+          </div>
+
+          <label className="inline-flex items-center gap-2 text-xs text-fg-secondary cursor-pointer select-none">
+            <input
+              type="checkbox"
+              checked={revokeOthers}
+              onChange={(e) => setRevokeOthers(e.target.checked)}
+              className="h-3.5 w-3.5 rounded accent-fg"
+            />
+            <span>{t("profile.revokeOtherSessions")}</span>
+          </label>
+
+          <div>
+            <Button
+              type="submit"
+              variant="secondary"
+              size="sm"
+              disabled={!currentPassword || !newPassword || changePasswordMutation.isPending}
+            >
+              {changePasswordMutation.isPending && (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              )}
+              {t("profile.updatePasswordBtn")}
+            </Button>
+          </div>
+        </form>
+      </section>
+
+      {/* Section 3: Current Role & Workspace Permissions Summary */}
+      <section className="pt-6 space-y-3">
+        <div>
+          <h2 className="text-sm font-semibold text-fg flex items-center gap-1.5">
+            <ShieldCheck className="h-4 w-4 text-fg-muted" />
+            {t("profile.accessTitle")}
+          </h2>
+          <p className="mt-0.5 text-xs text-fg-muted">{t("profile.accessSub")}</p>
+        </div>
+
+        <div className="rounded-xl border border-hairline bg-sidebar/30 p-4 space-y-3">
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            <span className="text-fg-muted">{t("profile.currentWorkspace")}:</span>
+            <Badge className="font-medium text-fg">{activeTenant?.name ?? "default"}</Badge>
+            <span className="text-fg-muted">{t("profile.effectiveRole")}:</span>
+            <Badge className="border-delta-shifted/30 bg-delta-shifted/10 font-mono uppercase text-delta-shifted">
+              {effectiveRole}
+            </Badge>
+          </div>
+
+          <div className="flex flex-wrap gap-1.5">
+            {(currentUser.permissions ?? []).map((perm) => (
+              <Badge key={perm} className="font-mono text-[10.5px]">
+                {perm}
+              </Badge>
+            ))}
+          </div>
+        </div>
+      </section>
+    </div>
+  );
+}

@@ -81,18 +81,18 @@ describe("auth session", () => {
       ...session.current_user!,
       user_id: "usr_demo_viewer",
       username: "Demo Visitor",
-      email: "demo@stacksprout.local",
+      email: "demo@deltaseed.local",
       role: "viewer" as const,
       effective_role: "viewer" as const,
     };
     const demoInfo = {
       enabled: true,
-      workspace_name: "StackSprout Live Demo",
+      workspace_name: "DeltaSeed Live Demo",
       reset_interval_hours: 6,
       readonly: true,
       max_chat_turns: 30,
       max_chat_message_chars: 2000,
-      allowed_benchmark_datasets: ["stacksprout_core"],
+      allowed_benchmark_datasets: ["deltaseed_core"],
     };
     vi.spyOn(api, "demoLogin").mockResolvedValue({
       user: demoUser,

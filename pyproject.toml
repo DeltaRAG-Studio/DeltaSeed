@@ -1,7 +1,7 @@
 [project]
-name = "stacksprout"
+name = "deltaseed"
 version = "0.1.0"
-description = "StackSprout — multi-tenant SaaS starter extracted from DeltaRAG Studio"
+description = "DeltaSeed — 面向Agent的全栈SAAS平台低代码框架"
 readme = "README.md"
 requires-python = ">=3.11.5,<3.14"
 license = { text = "Apache-2.0" }
@@ -18,8 +18,8 @@ dependencies = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/DeltaRAG-Studio/StackSprout"
-Repository = "https://github.com/DeltaRAG-Studio/StackSprout"
+Homepage = "https://github.com/DeltaRAG-Studio/DeltaSeed"
+Repository = "https://github.com/DeltaRAG-Studio/DeltaSeed"
 
 [project.optional-dependencies]
 postgres = ["psycopg[binary,pool]>=3.2.0"]
@@ -32,14 +32,14 @@ dev = [
 ]
 
 [project.scripts]
-stacksprout-api = "stacksprout.interfaces.api:main"
+deltaseed-api = "deltaseed.interfaces.api:main"
 
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/stacksprout"]
+packages = ["src/deltaseed"]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"

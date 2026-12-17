@@ -54,12 +54,12 @@ describe("i18n 7-locale coverage", () => {
     });
     try {
       useWorkspaceStore.getState().setLocale("ja");
-      expect(localStorage.getItem("stacksprout-locale")).toBe("ja");
+      expect(localStorage.getItem("deltaseed-locale")).toBe("ja");
       expect(toBcp47Locale("ja")).toBe("ja-JP");
       expect(formatDateTime("2026-06-15T03:04:05.000Z")).toMatch(/月/);
 
       useWorkspaceStore.getState().setLocale("en");
-      expect(localStorage.getItem("stacksprout-locale")).toBe("en");
+      expect(localStorage.getItem("deltaseed-locale")).toBe("en");
       expect(formatDateTime("2026-06-15T03:04:05.000Z")).toMatch(/Jun/);
     } finally {
       useWorkspaceStore.getState().setLocale("system");
@@ -69,11 +69,11 @@ describe("i18n 7-locale coverage", () => {
 
   it("interpolates variables across all locales", () => {
     for (const locale of SUPPORTED_LOCALES) {
-      const rendered = translate(locale, "datasets.meta", { docs: 3, commits: 9 });
+      const rendered = translate(locale, "people.usesLeft", { used: 3, max: 9 });
       expect(rendered).toContain("3");
       expect(rendered).toContain("9");
-      expect(rendered).not.toContain("{docs}");
-      expect(rendered).not.toContain("{commits}");
+      expect(rendered).not.toContain("{used}");
+      expect(rendered).not.toContain("{max}");
     }
   });
 });

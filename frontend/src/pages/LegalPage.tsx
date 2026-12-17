@@ -13,8 +13,8 @@ const CONTENT: Record<"zh" | "en", Record<"terms" | "privacy", Section[]>> = {
       {
         heading: "1. 这段关系是什么",
         body: [
-          "StackSprout Studio 是采用 Apache-2.0 许可证发布的开源软件。本页面的《用户协议》约束你使用由本实例运营者部署的在线服务；它不改变、也不限制你依据 Apache-2.0 许可证对源码享有的任何权利。",
-          "如果你在自己的服务器上部署 StackSprout，你就是该实例的运营者，负责账号、工作区、数据与访问策略的管理。",
+          "DeltaSeed Studio 是采用 Apache-2.0 许可证发布的开源软件。本页面的《用户协议》约束你使用由本实例运营者部署的在线服务；它不改变、也不限制你依据 Apache-2.0 许可证对源码享有的任何权利。",
+          "如果你在自己的服务器上部署 DeltaSeed，你就是该实例的运营者，负责账号、工作区、数据与访问策略的管理。",
         ],
       },
       {
@@ -71,7 +71,7 @@ const CONTENT: Record<"zh" | "en", Record<"terms" | "privacy", Section[]>> = {
       {
         heading: "2. 数据存放在哪里",
         body: [
-          "StackSprout 默认可在本地以 SQLite 运行，也可连接运营者自建的 PostgreSQL、对象存储与向量服务。数据不会发送到 StackSprout 项目维护者。",
+          "DeltaSeed 默认可在本地以 SQLite 运行，也可连接运营者自建的 PostgreSQL、对象存储与向量服务。数据不会发送到 DeltaSeed 项目维护者。",
           "订阅的模型服务（例如 DashScope、OpenAI 兼容服务、Ollama）、OAuth 登录与 SMTP 邮件由运营者配置，相关内容会按对应请求发送给这些第三方。",
         ],
       },
@@ -115,8 +115,8 @@ const CONTENT: Record<"zh" | "en", Record<"terms" | "privacy", Section[]>> = {
       {
         heading: "1. What this relationship covers",
         body: [
-          "StackSprout Studio is open-source software released under the Apache License 2.0. These Terms govern your use of an online instance operated by whoever deployed it; they do not change or restrict any rights the licence grants you in the source code.",
-          "If you host StackSprout yourself, you are the operator of that instance and are responsible for its accounts, workspaces, data, and access policies.",
+          "DeltaSeed Studio is open-source software released under the Apache License 2.0. These Terms govern your use of an online instance operated by whoever deployed it; they do not change or restrict any rights the licence grants you in the source code.",
+          "If you host DeltaSeed yourself, you are the operator of that instance and are responsible for its accounts, workspaces, data, and access policies.",
         ],
       },
       {
@@ -173,7 +173,7 @@ const CONTENT: Record<"zh" | "en", Record<"terms" | "privacy", Section[]>> = {
       {
         heading: "2. Where data lives",
         body: [
-          "StackSprout can run locally on SQLite or connect to a PostgreSQL, object store, and vector service run by the operator. Data is not sent to the StackSprout maintainers.",
+          "DeltaSeed can run locally on SQLite or connect to a PostgreSQL, object store, and vector service run by the operator. Data is not sent to the DeltaSeed maintainers.",
           "Configured model providers (for example DashScope, OpenAI-compatible endpoints, Ollama), OAuth sign-in, and SMTP email are operated by the instance owner; relevant content is sent to those providers to fulfil your request.",
         ],
       },
@@ -225,7 +225,7 @@ export function LegalPage({ kind }: { kind: "terms" | "privacy" }) {
         <div className="mx-auto flex max-w-3xl items-center justify-between gap-3 px-5 py-3">
           <Link to="/login" className="inline-flex items-center gap-2 text-sm font-medium text-fg">
             <BrandLogo className="h-6 w-6" />
-            StackSprout
+            DeltaSeed
           </Link>
           <div className="flex items-center gap-2">
             <LocaleSwitcher variant="bordered" />
@@ -253,8 +253,8 @@ export function LegalPage({ kind }: { kind: "terms" | "privacy" }) {
         </h1>
         <p className="mt-2 max-w-prose text-[13px] leading-relaxed text-fg-muted">
           {locale === "zh"
-            ? "以下内容面向自托管或团队内部部署的 StackSprout Studio 实例，说明服务使用与数据处理的基本约定。"
-            : "The text below describes the basic service and data-handling expectations for a self-hosted or team-internal StackSprout Studio instance."}
+            ? "以下内容面向自托管或团队内部部署的 DeltaSeed Studio 实例，说明服务使用与数据处理的基本约定。"
+            : "The text below describes the basic service and data-handling expectations for a self-hosted or team-internal DeltaSeed Studio instance."}
         </p>
 
         <div className="mt-8 space-y-3">

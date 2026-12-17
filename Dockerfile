@@ -33,11 +33,11 @@ RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --frozen --no-dev
 
 ENV PATH="/app/.venv/bin:$PATH" \
-    STACKSPROUT_HOST=0.0.0.0 \
-    STACKSPROUT_PORT=8000 \
-    STACKSPROUT_STORAGE_BACKEND=sqlite \
-    STACKSPROUT_SQLITE_PATH=/data/stacksprout.db \
-    STACKSPROUT_CAS_DIR=/data/blobs
+    DELTASEED_HOST=0.0.0.0 \
+    DELTASEED_PORT=8000 \
+    DELTASEED_STORAGE_BACKEND=sqlite \
+    DELTASEED_SQLITE_PATH=/data/deltaseed.db \
+    DELTASEED_CAS_DIR=/data/blobs
 
 # --- Stage 3: runtime -------------------------------------------------------
 FROM application AS runtime
@@ -50,11 +50,11 @@ EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
     CMD python -c "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/api/v1/system/health').status==200 else 1)"
 
-CMD ["stacksprout-api"]
+CMD ["deltaseed-api"]
 
 # --- Stage 4: development ---------------------------------------------------
 FROM application AS development
 RUN --mount=type=cache,target=/root/.cache/uv uv sync --frozen
-ENV PATH="/app/.venv/bin:$PATH" STACKSPROUT_SQLITE_PATH=/app/data/stacksprout.db
+ENV PATH="/app/.venv/bin:$PATH" DELTASEED_SQLITE_PATH=/app/data/deltaseed.db
 EXPOSE 8000
-CMD ["uvicorn", "stacksprout.interfaces.api:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]
+CMD ["uvicorn", "deltaseed.interfaces.api:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]

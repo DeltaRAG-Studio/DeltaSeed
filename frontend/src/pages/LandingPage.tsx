@@ -20,12 +20,13 @@ import type { AuthProviders } from "@/api/types";
 import { OfficialMark } from "@/components/auth/OfficialMarks";
 import { AsciiPrismCanvas } from "@/components/landing/AsciiPrismCanvas";
 import { OfflineBanner } from "@/components/layout/PwaManager";
-import { APP_VERSION } from "@/components/settings/aboutContent";
+import { APP_VERSION, GITHUB_REPO_URL } from "@/components/settings/aboutContent";
 import { BrandLogo } from "@/components/ui/BrandLogo";
 import { LoginSkeleton } from "@/components/ui/LoginSkeleton";
 import { LocaleSwitcher } from "@/components/ui/LocaleSwitcher";
 import { Button, Dialog, DialogContent, DialogHeader, DialogTitle, Input } from "@/components/ui/primitives";
 import { useI18n } from "@/i18n";
+import { localize } from "@/lib/copy";
 import { TERMS_VERSION } from "@/lib/legal";
 import { loginWithPasskey } from "@/lib/passkey";
 import { cn } from "@/lib/utils";
@@ -40,7 +41,7 @@ type AuthTab = "demo" | AuthMode;
 
 export function LandingPage() {
   const navigate = useNavigate();
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const { theme, setTheme } = useWorkspaceStore();
   const {
     loaded,
@@ -76,10 +77,13 @@ export function LandingPage() {
   const [verifyCooldown, setVerifyCooldown] = useState(0);
   const [inviteToken, setInviteToken] = useState("");
   const [ssoInviteToken, setSsoInviteToken] = useState("");
+  const [ssoAvailable, setSsoAvailable] = useState(false);
   const [providers, setProviders] = useState<AuthProviders>({
     github: false,
     google: false,
-    passkey: true,
+    // Nothing is offered until the deployment says so: with the identity module off the
+    // providers endpoint answers 404 and this default must not show a button that fails.
+    passkey: false,
     email_verification: false,
     password_reset: false,
     custom: [],
@@ -284,7 +288,7 @@ export function LandingPage() {
           return;
         }
         try {
-          localStorage.setItem(`stacksprout-tour-pending-${res.user.user_id}`, "1");
+          localStorage.setItem(`deltaseed-tour-pending-${res.user.user_id}`, "1");
         } catch {
           // ignore storage errors
         }
@@ -318,6 +322,18 @@ export function LandingPage() {
   };
 
   const canUseSsoInvite = Boolean(ssoInviteToken && ssoInviteToken === searchParams.get("invite"));
+  useEffect(() => {
+    let cancelled = false;
+    void api
+      .getHealth()
+      .then((health) => {
+        if (!cancelled) setSsoAvailable(Boolean(health.features?.includes("sso")));
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
   const oauthChoices: {
     id: string;
     label: string;
@@ -409,7 +425,7 @@ export function LandingPage() {
       )}
 
       <div className="relative z-10 grid w-full flex-1 grid-cols-1 lg:grid-cols-[1.06fr_1fr]">
-        {/* ==================== LEFT FOREGROUND: Brand, Prism, Tagline & Classic Benchmarks ==================== */}
+        {/* ==================== LEFT FOREGROUND: Brand, Prism, Tagline ==================== */}
         <aside
           className={cn(
             "relative hidden flex-col justify-between px-8 py-7 text-fg dark:text-neutral-100 lg:flex xl:px-10",
@@ -442,7 +458,7 @@ export function LandingPage() {
           <div className="relative z-10 flex items-center gap-2.5">
             <BrandLogo className="h-7 w-7" />
             <span className="text-[15px] font-semibold tracking-tight text-fg dark:text-white">
-              StackSprout
+              DeltaSeed
             </span>
             <span className="rounded-full border border-hairline-strong bg-card/80 px-2 py-0.5 font-mono text-[10px] text-fg-muted dark:border-white/12 dark:bg-white/[0.05] dark:text-neutral-400">
               v{APP_VERSION}
@@ -468,7 +484,7 @@ export function LandingPage() {
               </div>
             </>
           ) : (
-            /* Classic v0.2.4 Centerpiece: Left-Panel Interactive ASCII Prism + Tagline + Classic Benchmark Cards */
+            /* Classic v0.2.4 Centerpiece: Left-Panel Interactive ASCII Prism + Tagline */
             <div className="relative z-10 mx-auto flex w-full flex-1 flex-col justify-center gap-7 py-5">
               <AsciiPrismCanvas
                 mode="classic"
@@ -490,12 +506,12 @@ export function LandingPage() {
           {/* Footer Caption */}
           <div className="relative z-10 flex items-center justify-center text-[11px] text-fg-muted dark:text-neutral-500">
             <a
-              href="https://github.com/StackSprout-Studio/StackSprout/blob/main/benchmarks/BENCHMARK_REPORT.md"
+              href={`${GITHUB_REPO_URL}/blob/main/CHANGELOG.md`}
               target="_blank"
               rel="noreferrer"
               className="underline-offset-2 transition-colors hover:text-fg hover:underline dark:hover:text-neutral-300"
             >
-              {t("landing.benchmarkReport")}
+              {t("about.changelog")}
             </a>
           </div>
         </aside>
@@ -506,7 +522,7 @@ export function LandingPage() {
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2 lg:invisible">
               <BrandLogo className="h-6 w-6" />
-              <span className="text-sm font-semibold tracking-tight text-fg">StackSprout</span>
+              <span className="text-sm font-semibold tracking-tight text-fg">DeltaSeed</span>
               <span className="rounded-full border border-hairline bg-sidebar px-1.5 py-0.2 font-mono text-[9.5px] text-fg-muted">
                 v{APP_VERSION}
               </span>
@@ -867,7 +883,7 @@ export function LandingPage() {
                     </form>
                     )}
 
-                    {activeTab !== "demo" && !isBootstrap && !registerBlocked && (oauthChoices.length > 0 || canUseSsoInvite) && (
+                    {activeTab !== "demo" && !isBootstrap && !registerBlocked && (oauthChoices.length > 0 || canUseSsoInvite || ssoAvailable) && (
                       <div
                         className={cn(
                           "space-y-2.5 transition-[opacity,transform] duration-700 delay-200 ease-out motion-reduce:transition-none",
@@ -880,6 +896,12 @@ export function LandingPage() {
                           <span className="h-px flex-1 bg-hairline" />
                         </div>
                         <div className="flex flex-wrap gap-2">
+                          {ssoAvailable && (
+                            <AltSignIn
+                              label={localize(locale, "企业 SSO", "Enterprise SSO")}
+                              onClick={() => navigate("/sso")}
+                            />
+                          )}
                           {canUseSsoInvite && (
                             <AltSignIn
                               label={t("sso.invite")}

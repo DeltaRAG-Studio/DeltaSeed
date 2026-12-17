@@ -64,7 +64,7 @@ class SecretBox:
     def __init__(
         self,
         key_path: str | Path = "./data/.master.key",
-        env_var: str = "STACKSPROUT_MASTER_KEY",
+        env_var: str = "DELTASEED_MASTER_KEY",
     ) -> None:
         self.key_path = Path(key_path)
         self.env_var = env_var
@@ -130,7 +130,7 @@ class SecretBox:
             return self._ensure_fernet().decrypt(token).decode("utf-8")
         except InvalidToken as exc:
             raise ValueError(
-                "Failed to decrypt stored API key. Ensure STACKSPROUT_MASTER_KEY or "
+                "Failed to decrypt stored API key. Ensure DELTASEED_MASTER_KEY or "
                 f"{self.key_path} matches the key used to encrypt settings."
             ) from exc
 

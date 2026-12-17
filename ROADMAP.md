@@ -10,7 +10,7 @@ DeltaSeed 为 Agent 和团队提供可部署、可扩展的多租户 SaaS 底座
 - [x] 验证从 StackSprout 升级并保留 SQLite 和 PostgreSQL 的账号、工作区、用量、文件与现有 API 密钥。
 - [x] 从 SQLite 和 PostgreSQL 的数据库、文件和密钥备份恢复到独立实例并验证数据。
 - [x] 从干净环境构建 wheel、前端包和部署包，验证校验和与安装。
-- [ ] 冒烟测试全部通过后发布首个稳定版本。
+- [x] 冒烟测试全部通过后发布首个稳定版本 [v0.1.0](https://github.com/DeltaRAG-Studio/DeltaSeed/releases/tag/v0.1.0)。
 
 ## 2. 提供一个可运行的 Agent 模块示例
 

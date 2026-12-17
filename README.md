@@ -132,6 +132,8 @@ docker compose --profile postgres up --build
 
 ## Development
 
+See the [project roadmap](ROADMAP.md) for milestones and acceptance criteria.
+
 ```bash
 make install          # uv sync + pnpm install, both from lockfiles
 make dev              # API with reload + Vite dev server

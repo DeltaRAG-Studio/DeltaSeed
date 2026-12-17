@@ -78,6 +78,8 @@ docker compose --profile postgres up --build
 
 ## 开发与发布
 
+开发里程碑与验收标准见[项目路线图](ROADMAP.md)。
+
 ```bash
 make install          # 按锁文件安装后端与前端依赖
 make dev              # 后端热重载 + 前端 dev server

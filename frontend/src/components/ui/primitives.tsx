@@ -1,10 +1,8 @@
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import * as TabsPrimitive from "@radix-ui/react-tabs";
 import { cva, type VariantProps } from "class-variance-authority";
-import { ArrowUpDown, CheckCircle2, Archive, Loader2, PlusCircle, X } from "lucide-react";
+import { Loader2, X } from "lucide-react";
 import * as React from "react";
-import type { DiffAction, TocDiffStatus } from "@/api/types";
-import { useI18n, type MessageKey } from "@/i18n";
 import { cn } from "@/lib/utils";
 
 /* ---------------- Button ---------------- */
@@ -113,87 +111,6 @@ export function Badge({
       )}
       {...props}
     />
-  );
-}
-
-type DeltaState = DiffAction | TocDiffStatus | "split" | "merged";
-
-const DELTA_STYLES: Record<
-  DeltaState,
-  { key: MessageKey; cls: string; icon: React.ComponentType<{ className?: string }> }
-> = {
-  reused: {
-    key: "delta.reused",
-    cls: "border-delta-reused/25 bg-delta-reused/10 text-delta-reused",
-    icon: CheckCircle2,
-  },
-  unchanged: {
-    key: "delta.unchanged",
-    cls: "border-delta-reused/25 bg-delta-reused/10 text-delta-reused",
-    icon: CheckCircle2,
-  },
-  shifted: {
-    key: "delta.shifted",
-    cls: "border-delta-shifted/25 bg-delta-shifted/10 text-delta-shifted",
-    icon: ArrowUpDown,
-  },
-  split: {
-    key: "delta.split",
-    cls: "border-delta-shifted/25 bg-delta-shifted/10 text-delta-shifted",
-    icon: ArrowUpDown,
-  },
-  merged: {
-    key: "delta.merged",
-    cls: "border-delta-shifted/25 bg-delta-shifted/10 text-delta-shifted",
-    icon: ArrowUpDown,
-  },
-  inserted: {
-    key: "delta.inserted",
-    cls: "border-delta-inserted/25 bg-delta-inserted/10 text-delta-inserted",
-    icon: PlusCircle,
-  },
-  modified: {
-    key: "delta.modified",
-    cls: "border-delta-inserted/25 bg-delta-inserted/10 text-delta-inserted",
-    icon: PlusCircle,
-  },
-  added: {
-    key: "delta.added",
-    cls: "border-delta-inserted/25 bg-delta-inserted/10 text-delta-inserted",
-    icon: PlusCircle,
-  },
-  expired: {
-    key: "delta.expired",
-    cls: "border-delta-expired/25 bg-delta-expired/10 text-delta-expired",
-    icon: Archive,
-  },
-  removed: {
-    key: "delta.removed",
-    cls: "border-delta-danger/25 bg-delta-danger/10 text-delta-danger",
-    icon: Archive,
-  },
-};
-
-export function DeltaBadge({
-  state,
-  compact = false,
-}: {
-  state: DeltaState;
-  compact?: boolean;
-}) {
-  const { t } = useI18n();
-  const cfg = DELTA_STYLES[state];
-  const Icon = cfg.icon;
-  return (
-    <span
-      className={cn(
-        "inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-medium border tracking-tight",
-        cfg.cls,
-      )}
-    >
-      <Icon className="h-3 w-3 shrink-0" />
-      {!compact && <span>{t(cfg.key)}</span>}
-    </span>
   );
 }
 

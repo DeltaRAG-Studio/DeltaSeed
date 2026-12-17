@@ -13,30 +13,33 @@ services:
     build:
       context: .
       target: runtime
-    image: ${STACKSPROUT_IMAGE:-stacksprout:local}
+    image: ${DELTASEED_IMAGE:-deltaseed:local}
     restart: unless-stopped
     ports:
-      - "${STACKSPROUT_PORT:-8000}:8000"
+      - "${DELTASEED_PORT:-8000}:8000"
     environment:
-      STACKSPROUT_HOST: 0.0.0.0
-      STACKSPROUT_PORT: 8000
-      STACKSPROUT_STORAGE_BACKEND: ${STACKSPROUT_STORAGE_BACKEND:-sqlite}
-      STACKSPROUT_SQLITE_PATH: /data/stacksprout.db
-      STACKSPROUT_CAS_DIR: /data/blobs
-      STACKSPROUT_POSTGRES_DSN: ${STACKSPROUT_POSTGRES_DSN:-}
-      STACKSPROUT_CACHE_BACKEND: ${STACKSPROUT_CACHE_BACKEND:-memory}
-      STACKSPROUT_REDIS_URL: ${STACKSPROUT_REDIS_URL:-redis://cache:6379/0}
-      STACKSPROUT_ALLOW_OPEN_SIGNUP: ${STACKSPROUT_ALLOW_OPEN_SIGNUP:-true}
-      STACKSPROUT_SESSION_TTL_HOURS: ${STACKSPROUT_SESSION_TTL_HOURS:-168}
-      STACKSPROUT_MASTER_KEY: ${STACKSPROUT_MASTER_KEY:-}
-      STACKSPROUT_ADMIN_TOKEN: ${STACKSPROUT_ADMIN_TOKEN:-}
-      STACKSPROUT_BOOTSTRAP_TOKEN: ${STACKSPROUT_BOOTSTRAP_TOKEN:-}
-      STACKSPROUT_DEMO_MODE: ${STACKSPROUT_DEMO_MODE:-false}
-      STACKSPROUT_AI_ENABLED: ${STACKSPROUT_AI_ENABLED:-false}
-      STACKSPROUT_LLM_API_KEY: ${STACKSPROUT_LLM_API_KEY:-}
-      STACKSPROUT_COOKIE_SECURE: ${STACKSPROUT_COOKIE_SECURE:-}
+      DELTASEED_HOST: 0.0.0.0
+      DELTASEED_PORT: 8000
+      DELTASEED_STORAGE_BACKEND: ${DELTASEED_STORAGE_BACKEND:-sqlite}
+      DELTASEED_SQLITE_PATH: /data/deltaseed.db
+      DELTASEED_CAS_DIR: /data/blobs
+      DELTASEED_POSTGRES_DSN: ${DELTASEED_POSTGRES_DSN:-}
+      DELTASEED_CACHE_BACKEND: ${DELTASEED_CACHE_BACKEND:-memory}
+      DELTASEED_REDIS_URL: ${DELTASEED_REDIS_URL:-redis://cache:6379/0}
+      DELTASEED_ALLOW_OPEN_SIGNUP: ${DELTASEED_ALLOW_OPEN_SIGNUP:-true}
+      DELTASEED_SESSION_TTL_HOURS: ${DELTASEED_SESSION_TTL_HOURS:-168}
+      DELTASEED_MASTER_KEY: ${DELTASEED_MASTER_KEY:-}
+      DELTASEED_ADMIN_TOKEN: ${DELTASEED_ADMIN_TOKEN:-}
+      DELTASEED_BOOTSTRAP_TOKEN: ${DELTASEED_BOOTSTRAP_TOKEN:-}
+      DELTASEED_DEMO_MODE: ${DELTASEED_DEMO_MODE:-false}
+      DELTASEED_SSO_ENABLED: ${DELTASEED_SSO_ENABLED:-false}
+      DELTASEED_SSO_REQUIRED_PLAN: ${DELTASEED_SSO_REQUIRED_PLAN:-enterprise}
+      DELTASEED_PUBLIC_BASE_URL: ${DELTASEED_PUBLIC_BASE_URL:-}
+      DELTASEED_AI_ENABLED: ${DELTASEED_AI_ENABLED:-false}
+      DELTASEED_LLM_API_KEY: ${DELTASEED_LLM_API_KEY:-}
+      DELTASEED_COOKIE_SECURE: ${DELTASEED_COOKIE_SECURE:-}
     volumes:
-      - stacksprout-data:/data
+      - deltaseed-data:/data
     healthcheck: *healthcheck
 
   db:
@@ -44,13 +47,13 @@ services:
     restart: unless-stopped
     profiles: ["postgres"]
     environment:
-      POSTGRES_USER: ${POSTGRES_USER:-stacksprout}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-stacksprout}
-      POSTGRES_DB: ${POSTGRES_DB:-stacksprout}
+      POSTGRES_USER: ${POSTGRES_USER:-deltaseed}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-deltaseed}
+      POSTGRES_DB: ${POSTGRES_DB:-deltaseed}
     volumes:
-      - stacksprout-db:/var/lib/postgresql/data
+      - deltaseed-db:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-stacksprout}"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-deltaseed}"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -61,9 +64,9 @@ services:
     profiles: ["redis"]
     command: ["redis-server", "--appendonly", "yes"]
     volumes:
-      - stacksprout-cache:/data
+      - deltaseed-cache:/data
 
 volumes:
-  stacksprout-data:
-  stacksprout-db:
-  stacksprout-cache:
+  deltaseed-data:
+  deltaseed-db:
+  deltaseed-cache:

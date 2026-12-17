@@ -4,10 +4,10 @@ services:
   app:
     build:
       target: development
-    command: ["uvicorn", "stacksprout.interfaces.api:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]
+    command: ["uvicorn", "deltaseed.interfaces.api:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]
     volumes:
       - ./src:/app/src:ro
       - ./data:/app/data
     environment:
-      STACKSPROUT_SQLITE_PATH: /app/data/stacksprout.db
-      STACKSPROUT_CAS_DIR: /app/data/blobs
+      DELTASEED_SQLITE_PATH: /app/data/deltaseed.db
+      DELTASEED_CAS_DIR: /app/data/blobs

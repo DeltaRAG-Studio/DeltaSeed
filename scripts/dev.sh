@@ -6,12 +6,12 @@ if [[ ${1:-} == --help || ${1:-} == -h ]]; then
   cat <<'HELP'
 Usage: ./scripts/dev.sh
 
-Starts the StackSprout API (hot reload) and the frontend dev server.
+Starts the DeltaSeed API (hot reload) and the frontend dev server.
 Requires uv, node, pnpm and curl; dependencies are installed from the lockfiles.
 
-  STACKSPROUT_PORT            API port (default: 8000)
-  STACKSPROUT_FRONTEND_PORT   Vite port (default: 5173)
-  STACKSPROUT_DEV_DATA_DIR    Local data directory (default: data/dev)
+  DELTASEED_PORT            API port (default: 8000)
+  DELTASEED_FRONTEND_PORT   Vite port (default: 5173)
+  DELTASEED_DEV_DATA_DIR    Local data directory (default: data/dev)
 HELP
   exit 0
 fi
@@ -30,17 +30,17 @@ done
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 project_dir="$PWD"
-data_dir="${STACKSPROUT_DEV_DATA_DIR:-$project_dir/data/dev}"
-api_port="${STACKSPROUT_PORT:-8000}"
-web_port="${STACKSPROUT_FRONTEND_PORT:-5173}"
+data_dir="${DELTASEED_DEV_DATA_DIR:-$project_dir/data/dev}"
+api_port="${DELTASEED_PORT:-8000}"
+web_port="${DELTASEED_FRONTEND_PORT:-5173}"
 
 mkdir -p "$data_dir"
-export STACKSPROUT_HOST=127.0.0.1
-export STACKSPROUT_PORT="$api_port"
-export STACKSPROUT_STORAGE_BACKEND=sqlite
-export STACKSPROUT_SQLITE_PATH="$data_dir/stacksprout.db"
-export STACKSPROUT_CAS_DIR="$data_dir/blobs"
-export STACKSPROUT_COOKIE_SECURE=false
+export DELTASEED_HOST=127.0.0.1
+export DELTASEED_PORT="$api_port"
+export DELTASEED_STORAGE_BACKEND=sqlite
+export DELTASEED_SQLITE_PATH="$data_dir/deltaseed.db"
+export DELTASEED_CAS_DIR="$data_dir/blobs"
+export DELTASEED_COOKIE_SECURE=false
 
 if [[ ! -d frontend/node_modules ]]; then
   printf 'Installing frontend dependencies...\n'
@@ -57,7 +57,7 @@ cleanup() {
 trap cleanup EXIT INT TERM
 
 printf 'API   http://127.0.0.1:%s\n' "$api_port"
-uv run uvicorn stacksprout.interfaces.api:app --host 127.0.0.1 --port "$api_port" --reload &
+uv run uvicorn deltaseed.interfaces.api:app --host 127.0.0.1 --port "$api_port" --reload &
 pids+=($!)
 
 printf 'Web   http://127.0.0.1:%s\n' "$web_port"

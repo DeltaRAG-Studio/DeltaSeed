@@ -7,13 +7,13 @@ from pathlib import Path
 import httpx
 import pytest
 
-from stacksprout.config import StackSproutConfig
-from stacksprout.features.registry import FEATURES, describe_features
-from stacksprout.interfaces.api import create_app
+from deltaseed.config import DeltaSeedConfig
+from deltaseed.features.registry import FEATURES, describe_features
+from deltaseed.interfaces.api import create_app
 
 
-def _config(tmp_path: Path, *, ai: bool) -> StackSproutConfig:
-    cfg = StackSproutConfig()
+def _config(tmp_path: Path, *, ai: bool) -> DeltaSeedConfig:
+    cfg = DeltaSeedConfig()
     cfg.storage.sqlite_path = str(tmp_path / f"db-{int(ai)}.sqlite")
     cfg.storage.cas_dir = str(tmp_path / f"blobs-{int(ai)}")
     cfg.server.serve_frontend_dist = False
@@ -21,7 +21,7 @@ def _config(tmp_path: Path, *, ai: bool) -> StackSproutConfig:
     return cfg
 
 
-async def _client(cfg: StackSproutConfig):
+async def _client(cfg: DeltaSeedConfig):
     app = create_app(config=cfg)
     return app
 
@@ -29,7 +29,8 @@ async def _client(cfg: StackSproutConfig):
 async def test_registry_declares_ai_but_keeps_it_off_by_default(tmp_path: Path) -> None:
     keys = [feature.key for feature in FEATURES]
     assert "ai" in keys
-    assert all(feature.default_enabled is False for feature in FEATURES)
+    # Identity is sign-in plumbing and ships on; every product module is opt-in.
+    assert {feature.key for feature in FEATURES if feature.default_enabled} == {"identity"}
 
     described = describe_features(_config(tmp_path, ai=False))
     ai = next(item for item in described if item["key"] == "ai")
@@ -53,7 +54,7 @@ async def test_ai_routes_exist_only_when_enabled(tmp_path: Path, ai_enabled: boo
             else:
                 assert res.status_code == 404
                 health = await client.get("/api/v1/system/health")
-                assert health.json()["features"] == []
+                assert "ai" not in health.json()["features"]
 
 
 async def test_enabled_ai_requires_a_signed_in_actor(client: httpx.AsyncClient, config) -> None:

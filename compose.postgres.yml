@@ -7,5 +7,5 @@ services:
         condition: service_healthy
         required: false
     environment:
-      STACKSPROUT_STORAGE_BACKEND: postgres
-      STACKSPROUT_POSTGRES_DSN: postgresql://${POSTGRES_USER:-stacksprout}:${POSTGRES_PASSWORD:-stacksprout}@db:5432/${POSTGRES_DB:-stacksprout}
+      DELTASEED_STORAGE_BACKEND: postgres
+      DELTASEED_POSTGRES_DSN: postgresql://${POSTGRES_USER:-deltaseed}:${POSTGRES_PASSWORD:-deltaseed}@db:5432/${POSTGRES_DB:-deltaseed}

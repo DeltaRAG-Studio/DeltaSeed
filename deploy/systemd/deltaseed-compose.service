@@ -1,0 +1,15 @@
+[Unit]
+Description=DeltaSeed (docker compose)
+Requires=docker.service
+After=docker.service network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=true
+WorkingDirectory=/opt/deltaseed
+ExecStart=/usr/bin/docker compose -f docker-compose.yml -f compose.postgres.yml --profile postgres up -d --wait
+ExecStop=/usr/bin/docker compose down
+TimeoutStartSec=300
+
+[Install]
+WantedBy=multi-user.target

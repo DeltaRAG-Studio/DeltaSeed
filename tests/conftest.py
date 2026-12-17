@@ -8,15 +8,15 @@ from pathlib import Path
 import httpx
 import pytest
 
-from stacksprout.config import StackSproutConfig
-from stacksprout.interfaces.api import create_app
+from deltaseed.config import DeltaSeedConfig
+from deltaseed.interfaces.api import create_app
 
 
 @pytest.fixture
-def config(tmp_path: Path) -> StackSproutConfig:
-    cfg = StackSproutConfig()
+def config(tmp_path: Path) -> DeltaSeedConfig:
+    cfg = DeltaSeedConfig()
     cfg.storage.backend = "sqlite"
-    cfg.storage.sqlite_path = str(tmp_path / "stacksprout.db")
+    cfg.storage.sqlite_path = str(tmp_path / "deltaseed.db")
     cfg.storage.cas_dir = str(tmp_path / "blobs")
     cfg.server.host = "127.0.0.1"
     cfg.server.serve_frontend_dist = False
@@ -25,7 +25,7 @@ def config(tmp_path: Path) -> StackSproutConfig:
 
 
 @pytest.fixture
-async def client(config: StackSproutConfig) -> AsyncIterator[httpx.AsyncClient]:
+async def client(config: DeltaSeedConfig) -> AsyncIterator[httpx.AsyncClient]:
     app = create_app(config=config)
     async with app.router.lifespan_context(app):
         transport = httpx.ASGITransport(app=app)

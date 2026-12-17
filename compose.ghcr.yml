@@ -3,5 +3,5 @@
 services:
   app:
     build: !reset null
-    image: ${STACKSPROUT_IMAGE:-ghcr.io/deltarag-studio/stacksprout:latest}
+    image: ${DELTASEED_IMAGE:-ghcr.io/deltarag-studio/deltaseed:latest}
     pull_policy: always

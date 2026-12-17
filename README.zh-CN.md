@@ -59,7 +59,8 @@ SSO 需要知道 IdP 回调的源站：`DELTASEED_PUBLIC_BASE_URL=https://app.ex
 `DELTASEED_STRIPE_PRICES`（如 `team=price_123,enterprise=price_456`）以及同一个
 `DELTASEED_PUBLIC_BASE_URL`；把 Stripe 的 webhook 指向
 `POST /api/v1/billing/webhook`。订阅生效即授予对应套餐，订阅终止则回落到
-`DELTASEED_BILLING_FREE_PLAN`（默认 `personal`）。
+`DELTASEED_BILLING_FREE_PLAN`（默认 `personal`）。安排在账期末取消时，订阅结束前仍保留
+付费套餐。近期重复投递会去重，迟到的旧订阅事件也不会覆盖已记录的较新状态。
 
 ## 快速开始
 

@@ -126,8 +126,10 @@ hosted Billing Portal. The price comes from `DELTASEED_STRIPE_PRICES`, never fro
 client. The signed webhook is the only writer of a paid plan: an `active` or `trialing`
 subscription grants the mapped plan, `canceled` / `unpaid` / `incomplete_expired` falls
 back to `DELTASEED_BILLING_FREE_PLAN` (default `personal`), and `past_due` keeps the
-plan while Stripe retries the card. Redelivery is a no-op, and an event can never move a
-Stripe customer to another workspace.
+plan while Stripe retries the card. A cancellation scheduled for the end of the billing
+period keeps the plan until the subscription ends. Recent event IDs are deduplicated,
+and delayed subscription snapshots cannot overwrite a newer recorded plan. Stripe
+customers stay bound to their original workspace.
 
 
 ## Quick start

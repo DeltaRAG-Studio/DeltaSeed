@@ -26,6 +26,9 @@ if TYPE_CHECKING:
 ACTIVE_STATUSES = frozenset({"active", "trialing"})
 # Terminal statuses: access ends and the workspace falls back to the free plan.
 DOWNGRADE_STATUSES = frozenset({"canceled", "unpaid", "incomplete_expired"})
+# These subscription IDs cannot return to a live state. Stripe can recover an
+# unpaid subscription, so status alone does not establish order there.
+FINAL_STATUSES = frozenset({"canceled", "incomplete_expired"})
 # past_due and incomplete are deliberately absent: Stripe retries payment, so the plan
 # is kept while the record shows the status and the UI can warn.
 MAX_PROCESSED_EVENTS = 512
@@ -39,6 +42,7 @@ _EMPTY_RECORD: dict[str, Any] = {
     "cancel_at_period_end": False,
     "payment_failed_at": "",
     "updated_at": "",
+    "last_subscription_event_created": 0,
 }
 
 
@@ -221,6 +225,8 @@ class WorkspaceBilling:
         """Apply one verified webhook event exactly once."""
         event_id = _id(event.get("id"))
         kind = _id(event.get("type"))
+        raw_created = event.get("created")
+        created = raw_created if type(raw_created) is int and raw_created > 0 else 0
         obj = (event.get("data") or {}).get("object")
         if not event_id or not kind or not isinstance(obj, dict):
             raise ValueError("The webhook payload is missing an event id, type or object.")
@@ -229,7 +235,7 @@ class WorkspaceBilling:
             ledger = state.setdefault("billing_events", {})
             if event_id in ledger:
                 return {"duplicate": True, "handled": False}
-            result = self._apply(state, kind, obj)
+            result = self._apply(state, kind, obj, created=created)
             ledger[event_id] = datetime.now(UTC).isoformat()
             while len(ledger) > MAX_PROCESSED_EVENTS:
                 ledger.pop(next(iter(ledger)))
@@ -238,7 +244,7 @@ class WorkspaceBilling:
 
         return await self.rbac._mutate(update)
 
-    def _apply(self, state: dict, kind: str, obj: dict) -> dict[str, Any]:
+    def _apply(self, state: dict, kind: str, obj: dict, *, created: int) -> dict[str, Any]:
         if kind == "checkout.session.completed":
             return self._apply_checkout(state, obj)
         if kind in {
@@ -246,7 +252,7 @@ class WorkspaceBilling:
             "customer.subscription.updated",
             "customer.subscription.deleted",
         }:
-            return self._apply_subscription(state, kind, obj)
+            return self._apply_subscription(state, kind, obj, created=created)
         if kind == "invoice.payment_failed":
             return self._apply_payment_failed(state, obj)
         return {"handled": False, "reason": "unsupported event type"}
@@ -264,7 +270,9 @@ class WorkspaceBilling:
         record["updated_at"] = datetime.now(UTC).isoformat()
         return {"handled": True, "tenant_id": tenant_id, "event": "checkout.session.completed"}
 
-    def _apply_subscription(self, state: dict, kind: str, obj: dict) -> dict[str, Any]:
+    def _apply_subscription(
+        self, state: dict, kind: str, obj: dict, *, created: int,
+    ) -> dict[str, Any]:
         metadata = obj.get("metadata") if isinstance(obj.get("metadata"), dict) else {}
         customer_id = _id(obj.get("customer"))
         tenant_id = _resolve_tenant(state, _id(metadata.get("tenant_id")), customer_id)
@@ -275,14 +283,28 @@ class WorkspaceBilling:
         price_id = _price_id(obj)
         plan = self.cfg.plan_for_price(price_id)
         record = _record(state, tenant_id)
+        last_created = record.get("last_subscription_event_created", 0)
+        if created and created < last_created:
+            return {"handled": False, "reason": "older subscription event"}
+
+        subscription_id = _id(obj.get("id"))
+        if (
+            subscription_id
+            and subscription_id == record.get("subscription_id")
+            and record.get("status") in FINAL_STATUSES
+            and status not in FINAL_STATUSES
+        ):
+            return {"handled": False, "reason": "subscription already ended"}
+
         record.update(
             customer_id=customer_id or record.get("customer_id", ""),
-            subscription_id=_id(obj.get("id")) or record.get("subscription_id", ""),
+            subscription_id=subscription_id or record.get("subscription_id", ""),
             status=status,
             price_id=price_id,
             current_period_end=_period_end(obj),
             cancel_at_period_end=bool(obj.get("cancel_at_period_end")),
             updated_at=datetime.now(UTC).isoformat(),
+            last_subscription_event_created=max(created, last_created),
         )
 
         granted = ""

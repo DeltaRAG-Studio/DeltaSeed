@@ -196,6 +196,8 @@ grouped under `Added`, `Changed`, `Deprecated`, `Removed`, `Fixed`, `Security`.
 
 ### Fixed
 
+- Delayed Stripe subscription webhooks no longer overwrite a newer plan or restore
+  a subscription that has already ended.
 - The deployment archive defaults to SQLite and includes the PostgreSQL and Redis
   overlays for deployments that need them.
 - Existing StackSprout `ss_` API keys keep working after an upgrade to DeltaSeed.

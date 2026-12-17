@@ -120,8 +120,8 @@ def _signature(payload: bytes, secret: str = WEBHOOK_SECRET, *, ts: int | None =
     return f"t={timestamp},v1={digest}"
 
 
-def _event(kind: str, obj: dict, event_id: str = "evt_1") -> dict:
-    return {"id": event_id, "type": kind, "data": {"object": obj}}
+def _event(kind: str, obj: dict, event_id: str = "evt_1", *, created: int = 1_800_000_000) -> dict:
+    return {"id": event_id, "type": kind, "created": created, "data": {"object": obj}}
 
 
 def _subscription(
@@ -427,6 +427,49 @@ async def test_a_canceled_subscription_falls_back_to_the_free_plan(
         assert deleted.status_code == 200, deleted.text
         assert deleted.json()["plan_changed_to"] == "personal"
         assert await _plan(client, tenant_id) == "personal"
+
+
+async def test_out_of_order_subscription_updates_preserve_the_latest_plan(
+    config: DeltaSeedConfig,
+) -> None:
+    async with _own_client(config) as client:
+        await register_owner(client)
+        tenant_id = await _tenant_id(client)
+        view_path = f"/api/v1/tenants/{tenant_id}/billing"
+        latest = _event(
+            "customer.subscription.updated",
+            _subscription(tenant_id, PRICES["enterprise"]) | {"cancel_at_period_end": True},
+            "evt_scheduled", created=1_800_000_002,
+        )
+        delayed = _event(
+            "customer.subscription.updated", _subscription(tenant_id, PRICES["team"]),
+            "evt_delayed", created=1_800_000_001,
+        )
+        assert (await _post_event(client, latest)).json()["handled"] is True
+        view = (await client.get(view_path)).json()
+        assert view["plan"] == "enterprise" and view["cancel_at_period_end"] is True
+        assert (await _post_event(client, delayed)).json()["handled"] is False
+        assert (await _post_event(client, delayed)).json()["duplicate"] is True
+        assert (await client.get(view_path)).json() == view
+
+        deleted = _event(
+            "customer.subscription.deleted",
+            _subscription(tenant_id, PRICES["enterprise"], status="canceled"),
+            "evt_deleted", created=1_800_000_003,
+        )
+        assert (await _post_event(client, deleted)).json()["plan_changed_to"] == "personal"
+        # Stripe timestamps have second precision, so an older active snapshot can tie.
+        tied = latest | {"id": "evt_tied", "created": deleted["created"]}
+        assert (await _post_event(client, tied)).json()["handled"] is False
+        view = (await client.get(view_path)).json()
+        assert view["plan"] == "personal" and view["status"] == "canceled"
+
+        replacement = _event(
+            "customer.subscription.created",
+            _subscription(tenant_id, PRICES["team"], subscription_id="sub_new"),
+            "evt_replacement", created=1_800_000_004,
+        )
+        assert (await _post_event(client, replacement)).json()["plan_changed_to"] == "team"
 
 
 async def test_a_failed_payment_is_recorded_without_touching_the_plan(

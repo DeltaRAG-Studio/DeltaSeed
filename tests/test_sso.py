@@ -15,6 +15,7 @@ import httpx
 import pytest
 from conftest import register_owner
 
+from deltaseed.auth import SESSION_COOKIE_NAME
 from deltaseed.config import DeltaSeedConfig
 from deltaseed.features.sso import oidc
 
@@ -105,6 +106,21 @@ async def _callback(client: httpx.AsyncClient, url: str, **params) -> httpx.Resp
         params={"state": _state_from(url), "code": "auth-code", **params},
         follow_redirects=False,
     )
+
+
+async def _enable_sso(client: httpx.AsyncClient, tenant_id: str) -> dict:
+    await _configure(client, tenant_id)
+    tested = await client.post(f"/api/v1/tenants/{tenant_id}/sso/test")
+    assert tested.status_code == 200, tested.text
+    finished = await _callback(client, tested.json()["authorization_url"])
+    assert finished.headers["location"] == "/settings?sso_tested=1"
+    view = await client.get(f"/api/v1/tenants/{tenant_id}/sso")
+    enabled = await client.post(
+        f"/api/v1/tenants/{tenant_id}/sso/enabled",
+        json={"revision": view.json()["revision"], "enabled": True},
+    )
+    assert enabled.status_code == 200, enabled.text
+    return enabled.json()
 
 
 async def test_settings_require_an_administrator_when_feature_is_on(
@@ -203,20 +219,13 @@ async def test_stale_revision_is_rejected(client: httpx.AsyncClient, idp: dict) 
     assert stale.status_code == 409
 
 
-async def test_bind_then_sign_in_issues_a_workspace_scoped_session(
+async def test_bind_then_sign_in_issues_a_workspace_scoped_session_that_can_be_revoked(
     client: httpx.AsyncClient, idp: dict
 ) -> None:
     await register_owner(client)
+    local_headers = {"Authorization": f"Bearer {client.cookies[SESSION_COOKIE_NAME]}"}
     tenant_id = await _tenant_id(client)
-    await _configure(client, tenant_id)
-
-    tested = await client.post(f"/api/v1/tenants/{tenant_id}/sso/test")
-    await _callback(client, tested.json()["authorization_url"])
-    revision = (await client.get(f"/api/v1/tenants/{tenant_id}/sso")).json()["revision"]
-    await client.post(
-        f"/api/v1/tenants/{tenant_id}/sso/enabled",
-        json={"revision": revision, "enabled": True},
-    )
+    enabled = await _enable_sso(client, tenant_id)
 
     bound = await client.post(f"/api/v1/tenants/{tenant_id}/sso/bind")
     assert bound.status_code == 200, bound.text
@@ -238,6 +247,16 @@ async def test_bind_then_sign_in_issues_a_workspace_scoped_session(
     assert status["current_user"]["sso_workspace_id"] == tenant_id
     assert status["initialized"] is True
 
+    disabled = await client.post(
+        f"/api/v1/tenants/{tenant_id}/sso/enabled",
+        json={"revision": enabled["revision"], "enabled": False},
+        headers=local_headers,
+    )
+    assert disabled.status_code == 200, disabled.text
+    assert (await client.get("/api/v1/auth/status")).json()["current_user"] is None
+    local = (await client.get("/api/v1/auth/status", headers=local_headers)).json()
+    assert local["current_user"]["role"] == "admin"
+
 
 async def test_unknown_workspace_slug_does_not_start_a_flow(
     client: httpx.AsyncClient, idp: dict
@@ -253,15 +272,7 @@ async def test_invitation_bound_first_sign_in_creates_the_member(
 ) -> None:
     await register_owner(client)
     tenant_id = await _tenant_id(client)
-    await _configure(client, tenant_id)
-
-    tested = await client.post(f"/api/v1/tenants/{tenant_id}/sso/test")
-    await _callback(client, tested.json()["authorization_url"])
-    revision = (await client.get(f"/api/v1/tenants/{tenant_id}/sso")).json()["revision"]
-    await client.post(
-        f"/api/v1/tenants/{tenant_id}/sso/enabled",
-        json={"revision": revision, "enabled": True},
-    )
+    await _enable_sso(client, tenant_id)
 
     invited = await client.post(
         f"/api/v1/tenants/{tenant_id}/invitations",
@@ -291,6 +302,34 @@ async def test_invitation_bound_first_sign_in_creates_the_member(
     assert status["current_user"]["email"] == "newcomer@example.com"
     assert status["current_user"]["effective_role"] == "member"
     assert status["current_user"]["sso_workspace_id"] == tenant_id
+
+
+async def test_revoked_invitation_cannot_finish_an_in_progress_sso_sign_in(
+    client: httpx.AsyncClient, idp: dict,
+) -> None:
+    await register_owner(client)
+    tenant_id = await _tenant_id(client)
+    await _enable_sso(client, tenant_id)
+    path = f"/api/v1/tenants/{tenant_id}/invitations"
+    invited = await client.post(path, json={"email": "newcomer@example.com", "role": "member"})
+    assert invited.status_code == 200, invited.text
+    invite = invited.json()
+
+    started = await client.get("/api/v1/auth/sso/invitation/start", params={"invite": invite["token"]})
+    assert started.status_code == 303
+    assert started.headers["location"].startswith(f"{ISSUER}/authorize")
+    revoked = await client.delete(f"{path}/{invite['invite_id']}")
+    assert revoked.status_code == 200, revoked.text
+
+    idp["claims"] = {"sub": "subject-2", "email": "newcomer@example.com", "email_verified": True}
+    callback = await _callback(client, started.headers["location"])
+    assert callback.headers["location"].startswith("/login?oauth_error=")
+    assert not any(
+        cookie.startswith(f"{SESSION_COOKIE_NAME}=")
+        for cookie in callback.headers.get_list("set-cookie")
+    )
+    status = (await client.get("/api/v1/auth/status")).json()
+    assert status["current_user"]["email"] == "owner@example.com"
 
 
 async def test_plan_gate_blocks_workspaces_on_another_plan(

@@ -12,6 +12,8 @@ grouped under `Added`, `Changed`, `Deprecated`, `Removed`, `Fixed`, `Security`.
 
 ### Added
 
+- Added a Compose overlay and deployment guidance for single-host replicas, rolling
+  upgrades and rollback with shared PostgreSQL, Redis and blob storage.
 - Added an opt-in Agent example that counts text characters and lines on the Overview page
   and through a scoped API endpoint. Calls appear in workspace usage without model tokens.
 - Usage now exports all recorded days in the selected scope and period as CSV.

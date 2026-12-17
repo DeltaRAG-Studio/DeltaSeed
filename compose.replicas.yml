@@ -1,0 +1,5 @@
+# Single-host replicas behind a reverse proxy. Each app container gets a separate port.
+services:
+  app:
+    ports: !override
+      - "127.0.0.1::8000"

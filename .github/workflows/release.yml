@@ -126,7 +126,8 @@ jobs:
         run: |
           bundle="$(mktemp -d)"
           trap 'rm -rf "$bundle"' EXIT
-          cp docker-compose.yml compose.postgres.yml compose.redis.yml compose.ghcr.yml "$bundle"
+          cp docker-compose.yml compose.postgres.yml compose.redis.yml compose.ghcr.yml \
+            compose.replicas.yml "$bundle"
           cp .env.example "$bundle"
           cp -r deploy "$bundle"
           printf 'DELTASEED_IMAGE=ghcr.io/%s:%s\n' \
@@ -135,7 +136,7 @@ jobs:
             -f "$bundle/docker-compose.yml" -f "$bundle/compose.ghcr.yml")
           "${compose[@]}" config --quiet
           "${compose[@]}" -f "$bundle/compose.postgres.yml" -f "$bundle/compose.redis.yml" \
-            --profile postgres --profile redis config --quiet
+            -f "$bundle/compose.replicas.yml" --profile postgres --profile redis config --quiet
           tar -czf "dist/deltaseed-deploy-$RELEASE_TAG.tar.gz" -C "$bundle" .
 
       - name: Checksums

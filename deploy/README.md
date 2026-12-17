@@ -23,7 +23,7 @@ Set `DELTASEED_POSTGRES_RLS_ENABLED=true` (and optionally
 `DELTASEED_POSTGRES_RLS_ROLE=<role>`) to enable per-tenant row-level security.
 The role must be a SQL identifier; policies use `app.tenant_id`.
 
-Add Redis when you run more than one worker:
+Add Redis to share the event bus between instances:
 
 ```bash
 docker compose -f docker-compose.yml -f compose.postgres.yml -f compose.redis.yml \
@@ -45,6 +45,58 @@ image with PostgreSQL and Redis, load the overlays explicitly:
 docker compose -f docker-compose.yml -f compose.ghcr.yml -f compose.postgres.yml \
   -f compose.redis.yml --profile postgres --profile redis up -d
 ```
+
+## Run multiple instances
+
+Use the same PostgreSQL database for every instance so account, session, workspace
+and usage changes are visible across replicas. Use the same Redis endpoint for the
+event bus. Keep the public origin, feature flags and `DELTASEED_MASTER_KEY` identical
+across replicas. Point them all at the same durable blob storage. The single-host
+Compose stack shares the `deltaseed-data` volume. Across hosts, use a shared mount
+or configure every instance to use the same S3-compatible bucket and credentials.
+If moving existing files to a bucket, verify the existing blob objects are available
+there before directing traffic to replicas on other hosts.
+
+For two replicas on one host, Compose assigns distinct loopback ports. Start one
+instance first to initialize the database and complete the initial administrator setup.
+Set `DELTASEED_BOOTSTRAP_TOKEN` for a fresh database and use a fixed release tag for
+`DELTASEED_IMAGE`.
+
+```bash
+stack=(docker compose -f docker-compose.yml -f compose.ghcr.yml -f compose.postgres.yml
+  -f compose.redis.yml -f compose.replicas.yml --profile postgres --profile redis)
+"${stack[@]}" up -d --wait --scale app=1
+# Complete initial administrator setup here before adding a second instance.
+"${stack[@]}" up -d --wait --scale app=2
+"${stack[@]}" port --index 1 app 8000
+"${stack[@]}" port --index 2 app 8000
+```
+
+Put both returned addresses in the reverse proxy's `deltaseed_upstream` block.
+Refresh that block when Compose recreates containers, since their host ports are
+assigned at startup. Verify `/api/v1/system/health` on both instances before routing
+traffic. Sign in through the public origin and confirm that the same session, workspace
+and uploaded avatar are available on both backends. Redis shares events. The built-in
+rate limiter is per process, so a deployment that needs a shared rate limit can set it
+at the reverse proxy.
+
+## Upgrade and roll back
+
+1. Record the deployed image tag and current configuration. Take a matching backup
+   of the database, blobs and master key, then rehearse the upgrade and rollback on a
+   restored copy. Verify the old version can still read data written by the new version
+   before planning a rolling upgrade or an image-only rollback.
+2. With compatible versions, remove one replica from the reverse proxy, let its
+   in-flight requests finish, and replace it with the new image. Check health, sign-in,
+   an existing API key and a stored file before returning it to rotation. Repeat for
+   the other replicas. Run old and new replica groups separately during the transition
+   if the deployment system updates all containers in one Compose service together.
+   For incompatible versions, stop application writers before running the upgrade.
+3. If an upgrade fails, route traffic back to the old replicas when the shared data
+   remains compatible. If the old release cannot use the upgraded data, stop writers,
+   restore the pre-upgrade database and blob backup into separate locations, and
+   start the old image with the matching configuration and master key. Verify it
+   before switching traffic. Writes made after the backup are outside that restore point.
 
 ## Upgrade from StackSprout
 

@@ -83,6 +83,18 @@ Workspace administrators can see API key calls under **Usage → Workspace**.
 With Compose, set the same feature flag in `.env` and recreate the app service.
 The endpoint returns 404 when the feature is disabled.
 
+### Chat usage and retries
+
+Usage prefers provider-reported token counts, including zeros. Missing counts are
+estimated from the submitted context and the generated text. An interrupted stream is
+recorded when DeltaSeed observed output or received provider usage. A stream that
+fails before either of those signals adds no usage event. Only completed turns are
+added to conversation history.
+
+Each retry makes a new provider call. If both attempts generate output, both appear
+in usage. The usage page and its daily CSV share the same workspace, actor and UTC
+date range.
+
 ### Enterprise SSO
 
 SSO needs the origin the identity provider will redirect back to:

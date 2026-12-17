@@ -55,6 +55,11 @@ SSO 需要知道 IdP 回调的源站：`DELTASEED_PUBLIC_BASE_URL=https://app.ex
 `DELTASEED_SSO_REQUIRED_PLAN`（默认 `enterprise`）决定哪些套餐可用 SSO，
 置空表示所有套餐都可用。
 
+对话用量优先采用模型服务上报的 token 数，包括零值。缺失的计数按请求上下文和已生成文本估算。
+流式响应中断时，已收到输出或上报用量的请求会留下用量事件；此前失败的请求不会计入。
+只有完整的回合会写入对话历史。重试会发起新的模型调用，两次都产生输出时分别计量。
+用量页面和每日 CSV 使用相同的工作区、用户范围和 UTC 日期区间。
+
 计费需要 `DELTASEED_STRIPE_SECRET_KEY`、`DELTASEED_STRIPE_WEBHOOK_SECRET`、
 `DELTASEED_STRIPE_PRICES`（如 `team=price_123,enterprise=price_456`）以及同一个
 `DELTASEED_PUBLIC_BASE_URL`；把 Stripe 的 webhook 指向

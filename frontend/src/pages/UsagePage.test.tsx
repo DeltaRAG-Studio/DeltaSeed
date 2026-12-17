@@ -46,3 +46,16 @@ it("does not export stale results after a refresh error", () => {
   expect(html).toContain("Showing previous results");
   expect(html).not.toContain("download=");
 });
+
+it("keeps the displayed usage and the daily CSV on the same counts", () => {
+  const counts = { prompt_tokens: 8, output_tokens: 2, total_tokens: 10, events: 2 };
+  query.mockReturnValue({ data: {
+    scope: "me", days: 30, totals: counts, by_day: [{ day: "2026-01-02", ...counts }],
+  } });
+  const html = renderToStaticMarkup(<UsagePage />);
+  expect(html).toMatch(/Total tokens<\/div><p[^>]*>10<\/p>/);
+  expect(html).toMatch(/Input \/ output<\/div><p[^>]*>8 \/ 2<\/p>/);
+  expect(html).toMatch(/Events<\/div><p[^>]*>2<\/p>/);
+  const csv = decodeURIComponent(html.match(/charset=utf-8,([^"]+)/)![1]);
+  expect(csv).toContain("2026-01-02,8,2,10,2\r\n");
+});

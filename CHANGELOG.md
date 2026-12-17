@@ -196,6 +196,8 @@ grouped under `Added`, `Changed`, `Deprecated`, `Removed`, `Fixed`, `Security`.
 
 ### Fixed
 
+- Chat usage preserves provider-reported zeros and counts observed streaming output
+  even after a disconnect. Failed streams without output or reported usage add no event.
 - Delayed Stripe subscription webhooks no longer overwrite a newer plan or restore
   a subscription that has already ended.
 - The deployment archive defaults to SQLite and includes the PostgreSQL and Redis
